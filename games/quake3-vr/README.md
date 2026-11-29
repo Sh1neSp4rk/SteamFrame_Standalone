@@ -103,7 +103,7 @@ Grips use q3vr's own 50% threshold rather than the standard's 80%, because they 
 
 ## Status and known issues
 
-- Working in VR at 1728x1728 per eye, 144 Hz (measured headroom; not yet felt in the headset at 144).
+- Working in VR at 1728x1728 per eye, 144 Hz (confirmed in the headset 2026-11-29).
 - HUD and postgame menu fixed by patch 0001 (HUD confirmed in the headset).
 - Online map rotation fixed by patch 0002 (verified on a local test server; not yet on the live servers).
 - Frame controls by patch 0003 and `q3_controls.py`, confirmed in the headset 2026-11-29 (user moved the weapon keys to right X/B/Y so the thumb stays on the move stick).
