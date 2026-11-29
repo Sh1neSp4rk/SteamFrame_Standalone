@@ -61,6 +61,7 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 |---|---|
 | [q3_build.sh](quake3-vr/q3_build.sh) | Builds q3vr with cmake/ninja, shimming its vcpkg OpenXR dependency to SteamVR's loader. |
 | [q3_fixgl.sh](quake3-vr/q3_fixgl.sh) | **GPL.** Switches the mirror window to double buffering (zink under gamescope has no single-buffered fbconfig) and rebuilds. |
+| [q3_fixhud.sh](quake3-vr/q3_fixhud.sh) | **GPL.** Applies [patches/0001-frame-multiview-hud-overlay.patch](quake3-vr/patches/0001-frame-multiview-hud-overlay.patch) so the HUD, reticle and postgame menu render under Mesa, rebuilds, and installs `q3vr` plus a verified `pakQ3VR.pk3`. |
 | [q3vr-run.sh](quake3-vr/q3vr-run.sh) | Launch wrapper. |
 
 ### quakevr-unleashed ([games/quakevr-unleashed](../games/quakevr-unleashed/))

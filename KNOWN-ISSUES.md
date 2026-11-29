@@ -185,6 +185,12 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 
 - **Observed:** a port requesting a single-buffered window (q3vr's `SDL_GL_DOUBLEBUFFER 0`) failed with `GLXBadFBConfig`. Request double buffering; the window is only a mirror.
 
+### Multiview shaders cannot draw into single-view framebuffers
+
+- **Observed:** q3vr compiles every shader with `layout(num_views=2)` (GL_OVR_multiview2). Mesa (zink) rejects a draw with such a program into a framebuffer whose view count differs (`GL_INVALID_OPERATION in glDrawElements`), and nothing is drawn. The port's HUD buffer and screen-overlay quad layer are single-view, so the HUD, the reticle and the postgame menu were invisible. Desktop drivers accept the mismatch, so PC-tested VR ports can lose whole render paths on the Frame without any visible error.
+- **Workaround:** back such render targets with a 2-layer array texture attached with `glFramebufferTextureMultiviewOVR(..., 0, 2)`, then sample or copy layer 0 (q3vr: `scripts/quake3-vr/patches/0001-frame-multiview-hud-overlay.patch`).
+- **Diagnosis:** put `export MESA_DEBUG=1` in the launch wrapper and every rejected GL call is printed to the game's log. A native port launched over SSH with the headset off-face still renders frames (game time pauses), so a temporary build that dumps textures with `glGetTextureSubImage` shows what each buffer actually holds.
+
 ### Performance envelope
 
 - The game shares the Adreno 750 with the compositor; budget about 10 ms of GPU per frame at 72 Hz. Quake VR: Unleashed measured about 4.6 ms per megapixel plus 4.5 ms fixed, and no setting other than resolution moved it. The recommended 1728x1728 per eye is beyond heavy fragment shaders; 72 Hz held at about 650x650 per eye for that game.
