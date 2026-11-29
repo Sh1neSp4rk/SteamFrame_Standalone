@@ -181,6 +181,17 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Observed:** Steam's game session exports `MESA_GL_VERSION_OVERRIDE=4.3` (and the GLSL override). A native port that asks for a 4.6 core context fails with `GLXBadFBConfig`. zink itself offers 4.6.
 - **Workaround:** `unset MESA_GL_VERSION_OVERRIDE MESA_GLSL_VERSION_OVERRIDE` in the launch wrapper. Also `SDL_VIDEODRIVER=x11`, since the OpenXR OpenGL binding available is the Xlib/GLX one.
 
+### Mesa's per-draw trace markers eat the CPU budget of old GL renderers
+
+- **Observed:** SteamOS ships a development Mesa (`deckard-mesa`, 26.3.0-devel) with `util_gpuvis` CPU trace markers built in. It opens tracefs `trace_marker` at startup, then for every GL draw formats begin/end strings (`mesa:st_draw_gallium`, `mesa:zink_draw`, ...) and writes them there. The writes fail (EBADF) for an ordinary user, but the formatting and syscalls still run on Mesa's driver threads. Renderers with thousands of small draws per frame (Quake II's GL1: about 6500 failed writes per frame) lose roughly 10 ms of CPU per frame. Batched renderers such as Quake III VR's barely notice. `perf` shows the driver threads (`gdrv0`, `gl0`) in `printf`/`write`; `/proc/<pid>/task/<tid>/io` shows millions of `syscw` with `wchar: 0`.
+- **Workaround:** preload [`no_trace_marker.so`](scripts/common/no_trace_marker.c) in the game's launch wrapper. It fails only the open of `trace_marker`, so `util_gpuvis` disables itself (`util_gpuvis: Failed to initialize tracing` in the log). Quake II VR: 25.5 to 14.3 ms CPU and 17.6 to 12.1 ms GPU per frame.
+- **Likely also affects** other OpenGL games on zink with many draw calls (native ports and GL games under Proton); check `syscw` on the `gdrv0` thread.
+
+### Valve's FDM foveation layer breaks per-eye swapchains
+
+- **Observed:** since the SteamOS update of 2026-10-22, Steam loads Valve's fragment-density-map foveation layer into VR games (`XR_APILAYER_VALVE_fdm_injection`, plus `VK_LAYER_VALVE_fdm_injection` in `VK_INSTANCE_LAYERS`, which reaches GL games through zink). Quake II VR, which renders each eye into its own swapchain, got a smeared and lagging right eye. Quake III VR, with one two-layer swapchain, is fine.
+- **Workaround:** `export DISABLE_VULKAN_FDM_INJECTION_LAYER=1` in that game's launch wrapper (the layer's own disable variable); the log then has no `fdm_injection` lines.
+
 ### No single-buffered GLX fbconfig under gamescope
 
 - **Observed:** a port requesting a single-buffered window (q3vr's `SDL_GL_DOUBLEBUFFER 0`) failed with `GLXBadFBConfig`. Request double buffering; the window is only a mirror.
