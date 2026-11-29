@@ -81,7 +81,7 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/Quake2VR-game/q
 
 ## Status and known issues
 
-- Working at 90 Hz with the standard layout (verified headless; not yet felt in the headset at 90). Right eye fixed (confirmed in the headset 2026-11-29); frame times inside the 72 Hz budget since the trace-marker and `glFinish` changes; smooth in the headset (confirmed 2026-11-29).
+- Working at 90 Hz with the standard layout (confirmed in the headset 2026-11-29). Right eye fixed (confirmed in the headset 2026-11-29); frame times inside the 72 Hz budget since the trace-marker and `glFinish` changes; smooth in the headset (confirmed 2026-11-29).
 - **90 Hz since 2026-11-29 (user's choice).** SteamVR per-app rate: `vrcmd --set-settings-float steam.app.3173477041.preferredRefreshRate 90` (SteamVR runs apps without one at 72). In `baseq2/config.cfg`: `vr_msaa 0`, `gl_shadows 0`, `gl1_stencilshadow 0`; dynamic lights and 16x anisotropic filtering stay (backup `config.cfg.bak-72hz-msaa`; undo: restore it and set the rate back to 72).
 - Why those two: no thread is busy (main thread ~20% of a core, Mesa's driver thread ~30%); the frame is serialized (draws, then the GPU finishes both eyes, then the next frame), and the GPU part was ~10.8 ms of the 11.1 ms budget. Measured at 90 Hz on `base1`, SteamVR per-app stats:
 
