@@ -191,6 +191,12 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Workaround:** back such render targets with a 2-layer array texture attached with `glFramebufferTextureMultiviewOVR(..., 0, 2)`, then sample or copy layer 0 (q3vr: `scripts/quake3-vr/patches/0001-frame-multiview-hud-overlay.patch`).
 - **Diagnosis:** put `export MESA_DEBUG=1` in the launch wrapper and every rejected GL call is printed to the game's log. A native port launched over SSH with the headset off-face still renders frames (game time pauses), so a temporary build that dumps textures with `glGetTextureSubImage` shows what each buffer actually holds.
 
+### ioquake3 clients hang at "Awaiting gamestate" when a map restart hits a download
+
+- **Observed:** on public Quake III servers, a mid-session map change to a map the client lacks downloads it and then hangs at "Awaiting gamestate". The server's `map_restart` (end of warmup) lands during the download; the server then drops the client's `donedl` as outdated (`ignoring pre map_restart / outdated client message`) and never resends the gamestate. This is a stock ioquake3 client/server gap, not specific to the Frame. Large custom maps on slow UDP downloads make it common.
+- **Workaround:** the client reconnects when no gamestate arrives 5 s after the download (q3vr: `scripts/quake3-vr/patches/0002-reconnect-after-download-map-restart.patch`). A manual reconnect also works.
+- **Testing:** the q3vr source builds a dedicated server (`-DBUILD_SERVER=ON -DBUILD_CLIENT=OFF`, plus `-I/usr/include/SDL2` and stubs for `VR_Init`, `VR_ProcessFrame` (which must call `Com_Frame`), `VR_PrepareForShutdown`, `vr` and `vr_refreshrate`). Run it on the headset with an rcon password and drive map changes over UDP rcon.
+
 ### Performance envelope
 
 - The game shares the Adreno 750 with the compositor; budget about 10 ms of GPU per frame at 72 Hz. Quake VR: Unleashed measured about 4.6 ms per megapixel plus 4.5 ms fixed, and no setting other than resolution moved it. The recommended 1728x1728 per eye is beyond heavy fragment shaders; 72 Hz held at about 650x650 per eye for that game.

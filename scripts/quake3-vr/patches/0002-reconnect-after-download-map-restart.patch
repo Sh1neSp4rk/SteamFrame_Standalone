@@ -1,0 +1,71 @@
+Steam Frame: recover from "Awaiting gamestate" after a mid-session map download
+
+License: derived from RippeR37/q3vr (ioquake3), GPL-2.0, offered under that
+same license. The rest of this repository is MIT (see LICENSE).
+
+A stock ioquake3 gap, not Frame-specific, but hit constantly on the VR
+servers. When the server does a map_restart (end of warmup) while a client is
+still downloading the new map over UDP, the server bumps its serverId and
+then ignores every message carrying the old one ("ignoring pre map_restart /
+outdated client message"), including "donedl". It never resends the
+gamestate, and the client, still CA_CONNECTED, cannot process the restart.
+The client stays at "Awaiting gamestate" forever; a manual reconnect works.
+
+Watchdog: if no gamestate arrives 5 s after donedl, reconnect. The pak is
+already on disk and loaded, so the reconnect goes straight into the level.
+Reproduced and verified against a local stock-ioq3 dedicated server
+(map change to an 8 MB map, map_restart mid-download).
+
+diff --git a/code/client/cl_main.c b/code/client/cl_main.c
+index 4bfd633..3f95ce1 100644
+--- a/code/client/cl_main.c
++++ b/code/client/cl_main.c
+@@ -2111,6 +2111,7 @@ void CL_DownloadsComplete( void ) {
+ 
+ 		// inform the server so we get new gamestate info
+ 		CL_AddReliableCommand("donedl", qfalse);
++		clc.doneDownloadTime = cls.realtime ? cls.realtime : 1;
+ 
+ 		// by sending the donedl command we request a new gamestate
+ 		// so we don't want to load stuff yet
+@@ -3084,6 +3085,15 @@ void CL_Frame ( int msec ) {
+ 	// drop the connection
+ 	CL_CheckTimeout();
+ 
++	// Frame: a map_restart during our download makes the server ignore "donedl" (outdated serverId),
++	// leaving us at "Awaiting gamestate" forever. Reconnect; the downloaded pak is already loaded.
++	if ( clc.doneDownloadTime && clc.state == CA_CONNECTED && !*clc.downloadName &&
++		cls.realtime - clc.doneDownloadTime > 5000 ) {
++		Com_Printf( "No gamestate 5 s after download (server restarted the map?), reconnecting\n" );
++		clc.doneDownloadTime = 0;
++		CL_Reconnect_f();
++	}
++
+ 	// send intentions now
+ 	CL_SendCmd();
+ 
+diff --git a/code/client/cl_parse.c b/code/client/cl_parse.c
+index 82da5c3..97a8b76 100644
+--- a/code/client/cl_parse.c
++++ b/code/client/cl_parse.c
+@@ -468,6 +468,8 @@ void CL_ParseGamestate( msg_t *msg ) {
+ 	char			*s;
+ 	char oldGame[MAX_QPATH];
+ 
++	clc.doneDownloadTime = 0;
++
+ 	Con_Close();
+ 
+ 	clc.connectPacketCount = 0;
+diff --git a/code/client/client.h b/code/client/client.h
+index cb0b147..27295ad 100644
+--- a/code/client/client.h
++++ b/code/client/client.h
+@@ -211,6 +211,7 @@ typedef struct {
+ 	int			downloadSize;	// how many bytes we got
+ 	char		downloadList[MAX_INFO_STRING]; // list of paks we need to download
+ 	qboolean	downloadRestart;	// if true, we need to do another FS_Restart because we downloaded a pak
++	int			doneDownloadTime;	// Frame: cls.realtime when donedl was sent; 0 once a gamestate arrives
+ 
+ 	// demo information
+ 	char		demoName[MAX_QPATH];
