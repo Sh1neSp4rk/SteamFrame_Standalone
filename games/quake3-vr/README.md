@@ -89,7 +89,7 @@ Grips use q3vr's own 50% threshold rather than the standard's 80%, because they 
 - Working in VR at 1728x1728 per eye.
 - HUD and postgame menu fixed by patch 0001 (HUD confirmed in the headset).
 - Online map rotation fixed by patch 0002 (verified on a local test server; not yet on the live servers).
-- Frame controls by patch 0003 and `q3_controls.py`. SteamVR loads the binding; the buttons themselves are not yet checked in the headset.
+- Frame controls by patch 0003 and `q3_controls.py`, confirmed in the headset 2026-11-29 (user moved the weapon keys to right X/B/Y so the thumb stays on the move stick).
 - Still rejected by Mesa for the same multiview reason, and left alone because they are graphics settings: the four sun-shadow cascade passes (`r_sunShadows`) and one post-process pass. There is also a per-frame `glBlitFramebuffer(depth attachment format mismatch)`.
 
 ## Undo
