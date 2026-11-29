@@ -70,14 +70,14 @@ Every Frame input is used (user's layout, 2026-11-29). Change any of them with `
 | Right bumper | `RBUMPER` | Zoom, hold (`+zoom`: VR scope view, any weapon) |
 | Right A | `A` | Jump (duplicate) |
 | Right X / B | `FRAME_X` / `B` | Previous / next weapon (thumb stays on the move stick) |
-| Right Y | `FRAME_Y` | Gesture (`+button3`) |
+| Right Y | `FRAME_Y` | Gauntlet (`weapon 1`) |
 | Right stick | `RTHUMB*` | Snap turn left/right, flick back = U-turn |
 | Right grip | `PRIMARYGRIP` | Weapon wheel (q3vr) |
 | Menu | | Pause menu |
 | Left trigger | `SECONDARYTRIGGER` | Crouch (`+movedown`) |
 | Left bumper | `LBUMPER` | Jump (`+moveup`) |
 | Left d-pad left / right | `DPAD_LEFT` / `DPAD_RIGHT` | Previous / next weapon (duplicates of X / B) |
-| Left d-pad down / up | `DPAD_DOWN` / `DPAD_UP` | Use item (`+button2`) / gauntlet (`weapon 1`) |
+| Left d-pad down / up | `DPAD_DOWN` / `DPAD_UP` | Use item (`+button2`) / gesture (`+button3`) |
 | View | `VIEW` | Scoreboard, hold (`+scores`) |
 | Left stick | | Move |
 | Left grip | `SECONDARYGRIP` | Two-hand stabilise (q3vr; also needed for the railgun scope) |

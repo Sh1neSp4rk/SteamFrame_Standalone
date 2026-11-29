@@ -30,12 +30,12 @@ LAYOUT = {
     "DPAD_LEFT":        "weapprev",    # left d-pad left: previous weapon
     "DPAD_RIGHT":       "weapnext",    # left d-pad right: next weapon
     "DPAD_DOWN":        "+button2",    # left d-pad down: use item
-    "DPAD_UP":          "weapon 1",    # left d-pad up: gauntlet
+    "DPAD_UP":          "+button3",    # left d-pad up: gesture / taunt
     "VIEW":             "+scores",     # left view: scoreboard
     "A":                "+moveup",     # right A: jump (duplicate, as before)
     "B":                "weapnext",    # right B: next weapon (thumb stays on the move stick)
     "FRAME_X":          "weapprev",    # right X: previous weapon
-    "FRAME_Y":          "+button3",    # right Y: gesture / taunt
+    "FRAME_Y":          "weapon 1",    # right Y: gauntlet (weapon keys together on the right)
 }
 
 def btn(path, action):
@@ -61,7 +61,7 @@ sources += [
 ]
 binding = {
     "name": "Quake III VR - Steam Frame layout",
-    "description": "R: trigger fire, bumper zoom, A jump, B next weapon, X previous weapon, Y gesture, stick turn, menu. "
+    "description": "R: trigger fire, bumper zoom, A jump, B next weapon, X previous weapon, Y gauntlet, stick turn, menu. "
                    "L: trigger crouch, bumper jump, stick move, view scoreboard, d-pad weapons/use item/gauntlet. "
                    "Grips keep q3vr's weapon wheel (right) and two-hand stabilise (left).",
     "controller_type": "frame_controller", "category": "openxr",
