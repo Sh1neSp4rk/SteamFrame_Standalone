@@ -1,6 +1,6 @@
 # Quake II VR
 
-**Status:** Working. Native ARM64 build of Quake-II-PCVR with a GLX OpenXR binding, both expansions, 72 Hz, standard Frame layout.
+**Status:** Working. Native ARM64 build of Quake-II-PCVR with a GLX OpenXR binding, both expansions, 90 Hz (MSAA and model shadows off), standard Frame layout.
 
 | | |
 |---|---|
@@ -81,8 +81,20 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/Quake2VR-game/q
 
 ## Status and known issues
 
-- Working at 72 Hz with the standard layout. Right eye fixed (confirmed in the headset 2026-11-29); frame times inside the 72 Hz budget since the trace-marker and `glFinish` changes; smooth in the headset (confirmed 2026-11-29).
-- SteamVR's per-app `preferredRefreshRate` for `steam.app.3173477041` is 72 (set with `vrcmd --set-settings-float steam.app.3173477041.preferredRefreshRate 72`); SteamVR was already choosing 72 for it. 90 Hz does not hold: 12.0 ms CPU / 10.4 ms GPU against 11.1 ms, 60% reprojected (2026-11-29). The CPU side (the GL1 renderer's draw count on zink) is the limit.
+- Working at 90 Hz with the standard layout (verified headless; not yet felt in the headset at 90). Right eye fixed (confirmed in the headset 2026-11-29); frame times inside the 72 Hz budget since the trace-marker and `glFinish` changes; smooth in the headset (confirmed 2026-11-29).
+- **90 Hz since 2026-11-29 (user's choice).** SteamVR per-app rate: `vrcmd --set-settings-float steam.app.3173477041.preferredRefreshRate 90` (SteamVR runs apps without one at 72). In `baseq2/config.cfg`: `vr_msaa 0`, `gl_shadows 0`, `gl1_stencilshadow 0`; dynamic lights and 16x anisotropic filtering stay (backup `config.cfg.bak-72hz-msaa`; undo: restore it and set the rate back to 72).
+- Why those two: no thread is busy (main thread ~20% of a core, Mesa's driver thread ~30%); the frame is serialized (draws, then the GPU finishes both eyes, then the next frame), and the GPU part was ~10.8 ms of the 11.1 ms budget. Measured at 90 Hz on `base1`, SteamVR per-app stats:
+
+  | Settings | CPU | GPU | Reprojected |
+  |---|---|---|---|
+  | MSAA 2, shadows on (the 72 Hz setup) | 12.5 ms | 10.8 ms | 62% |
+  | MSAA 0, aniso 4 | 11.1 ms | 8.5 ms | 22% |
+  | MSAA 2, aniso 4, dynamic lights and shadows off | 13.0 ms | 11.4 ms | 40% |
+  | MSAA 0, aniso 4, shadows off | 10.9 ms | 7.3 ms | 6% |
+  | **MSAA 0, aniso 16, shadows off (chosen)** | 11.0 ms | 7.4 ms | 8% |
+  | MSAA 0, aniso 4, dynamic lights and shadows off | 10.9 ms | 8.1 ms | 4% |
+
+  Mesa's `mesa_glthread=false` / `GALLIUM_THREAD=0` changed nothing. At 72 Hz the CPU figure stretches to the frame time, so benchmark at the target rate. 144 Hz would need the renderer reworked (the GL3 renderer is "incomplete in the VR tree", or frames pipelined instead of serialized).
 - Weapon-wheel icons are blank (no Pillow on the Frame).
 - A black screen on launch means VR setup failed; check `q2vr-last.log` for `VR: incomplete multisample framebuffer` and the supersampling/MSAA values in `baseq2/config.cfg`.
 
