@@ -82,7 +82,7 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/Quake2VR-game/q
 ## Status and known issues
 
 - Working at 72 Hz with the standard layout. Right eye fixed (confirmed in the headset 2026-11-29); frame times inside the 72 Hz budget since the trace-marker and `glFinish` changes; smooth in the headset (confirmed 2026-11-29).
-- SteamVR's per-app `preferredRefreshRate` for `steam.app.3173477041` is 72 (set with `vrcmd --set-settings-float steam.app.3173477041.preferredRefreshRate 72`); SteamVR was already choosing 72 for it.
+- SteamVR's per-app `preferredRefreshRate` for `steam.app.3173477041` is 72 (set with `vrcmd --set-settings-float steam.app.3173477041.preferredRefreshRate 72`); SteamVR was already choosing 72 for it. 90 Hz does not hold: 12.0 ms CPU / 10.4 ms GPU against 11.1 ms, 60% reprojected (2026-11-29). The CPU side (the GL1 renderer's draw count on zink) is the limit.
 - Weapon-wheel icons are blank (no Pillow on the Frame).
 - A black screen on launch means VR setup failed; check `q2vr-last.log` for `VR: incomplete multisample framebuffer` and the supersampling/MSAA values in `baseq2/config.cfg`.
 
