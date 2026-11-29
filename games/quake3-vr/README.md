@@ -1,6 +1,6 @@
 # Quake III VR
 
-**Status:** Working. Native ARM64 build of q3vr; the lightest of the Quake ports and the one that needed the least.
+**Status:** Working at 144 Hz. Native ARM64 build of q3vr; the lightest of the Quake ports.
 
 | | |
 |---|---|
@@ -60,6 +60,23 @@ ssh frame 'python3 ~/PCVR/bin/steam_shortcuts.py add "Quake III VR" /home/steamo
 
 The wrapper runs `./q3vr +set fs_basepath "$PWD" +set fs_homepath "$PWD/home" +set r_ext_multisample 0`, log `~/PCVR/Q3VR-game/q3vr-last.log`. A working launch reaches an OpenXR session at 1728x1728 per eye.
 
+**144 Hz.** The wrapper also preloads [`no_trace_marker.so`](../../scripts/common/no_trace_marker.c), which stops SteamOS's development Mesa from writing a trace marker around every GL draw. SteamVR runs an app without a per-app `preferredRefreshRate` at 72 Hz, so Quake III gets its own:
+
+```bash
+ssh frame "/opt/steamvr/bin/linuxarm64/vrcmd --set-settings-float steam.app.3668573126.preferredRefreshRate 144"
+```
+
+Measured on q3dm17 with SteamVR's per-app stats:
+
+| | CPU | GPU | Reprojected |
+|---|---|---|---|
+| 72 Hz | 5.7 ms | 6.2 ms | 2% |
+| 72 Hz + trace-marker fix | 3.8 ms | 5.3 ms | 2% |
+| 120 Hz + fix | 3.4 ms | 5.4 ms | 2% |
+| 144 Hz + fix | 3.3 ms | 5.4 ms | 4-6%, mostly during load |
+
+The 144 Hz budget is 6.9 ms. The first run right after switching from 72 Hz once measured 8.8 / 9.2 ms (GPU still ramping); two repeats were clean.
+
 ## Controls
 
 Every Frame input is used (user's layout, 2026-11-29). Change any of them with `seta vr_button_map_<slot> "<command>"` in `home/baseq3/q3config.cfg` while the game is closed.
@@ -86,7 +103,7 @@ Grips use q3vr's own 50% threshold rather than the standard's 80%, because they 
 
 ## Status and known issues
 
-- Working in VR at 1728x1728 per eye.
+- Working in VR at 1728x1728 per eye, 144 Hz (measured headroom; not yet felt in the headset at 144).
 - HUD and postgame menu fixed by patch 0001 (HUD confirmed in the headset).
 - Online map rotation fixed by patch 0002 (verified on a local test server; not yet on the live servers).
 - Frame controls by patch 0003 and `q3_controls.py`, confirmed in the headset 2026-11-29 (user moved the weapon keys to right X/B/Y so the thumb stays on the move stick).
