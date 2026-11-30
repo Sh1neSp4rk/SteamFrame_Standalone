@@ -61,7 +61,6 @@ Failure patterns seen more than once:
 | [Quake VR: Unleashed](games/quakevr-unleashed/) | Native, OpenXR | Working, heavy | Three zink fixes; resolution is the only performance lever |
 | [Return to Castle Wolfenstein VR](games/rtcw-vr/) | Native, OpenXR | Working | Needs RealRTCW's `realrtcw5.0` branch |
 | [Doom 3 BFG VR](games/doom3-bfg-vr/) | Native, OpenVR | Working | Rebuilt natively around one skybox call |
-| [Selaco VR](games/selaco-vr/) | Native, OpenVR | Working | Windows build dies under FEX; legacy-input binding |
 | [Aliens versus Predator VR](games/avp-vr/) | Native, OpenXR | Working | First native port; keyboard patch |
 | [Counter-Strike VR](games/counter-strike-vr/) | Native, OpenXR | Working | Team Beef's Quest port on Xash3D; menu cylinder replaced by a quad; bumper, view and d-pad actions added |
 | [Jedi Academy VR and Jedi Outcast VR](games/jedi-knight-vr/) | Native, Vulkan + OpenXR | Working | JKXRL built for ARM64; multi-draw indirect off and per-game tiling mode for Turnip |
@@ -92,6 +91,7 @@ Failure patterns seen more than once:
 | [Titanfall 2 VR](games/titanfall2-vr/) | Streamed from a Windows PC | Not standalone; working streamed | Start from the mod's installer window ("Launch in VR"); the mod's own controls |
 | [Tribes 2 VR](games/tribes2-vr/) | Proton (32-bit) | Dead end | Mod runs; TribesNext login crashes under FEX, 2D shell cannot fuse on the Frame's lenses |
 | [Deus Ex: HR VR](games/deus-ex-hr-vr/) | Proton, OpenXR | Removed | Worked at 18 to 36 fps reprojected with eleven inputs; not worth keeping. Lessons recorded |
+| [Selaco VR](games/selaco-vr/) | Native, OpenVR | Removed | Worked natively; 3D weapons, HUD and grip-shift controls added 2026-11-29, then removed after Selaco's own script aborts. State recorded for a retry |
 
 ## Controller layout
 
