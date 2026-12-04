@@ -1,0 +1,139 @@
+Steam Frame: every Frame controller input, and a working zoom button
+
+License: derived from RippeR37/q3vr (ioquake3), GPL-2.0, offered under that
+same license. The rest of this repository is MIT (see LICENSE).
+
+q3vr only knows Touch-shaped controllers, so the Frame's bumpers, d-pad, View
+button and right-hand X/Y had nowhere to go. Adds boolean OpenXR actions
+frame_bumper_left/right, frame_dpad_up/down/left/right, frame_view, frame_x
+and frame_y, each dispatched through its own vr_button_map_<slot> cvar:
+LBUMPER RBUMPER DPAD_UP DPAD_DOWN DPAD_LEFT DPAD_RIGHT VIEW FRAME_X FRAME_Y
+(with the usual _ALT variants). They get placeholder Touch suggestions so
+SteamVR lists them; q3_controls.py writes the frame_controller binding that
+routes the physical buttons to them.
+
+"+zoom" is intercepted in the VR button dispatcher: stock +zoom only changes
+cg_fov, which the VR projection ignores. While held it now turns on the
+port's own scope view (vr.weapon_zoomed, ramps to 2.5x) for any weapon.
+
+diff --git a/code/vr/vr_input.c b/code/vr/vr_input.c
+index 106d782..c267b32 100644
+--- a/code/vr/vr_input.c
++++ b/code/vr/vr_input.c
+@@ -37,6 +37,19 @@ XrAction buttonYAction;
+ XrAction gripLeftAction;
+ XrAction gripRightAction;
+ XrAction trackpadLeftAction;
++static qboolean frameZoomHeld = qfalse; // Steam Frame: "+zoom" button held
++// Steam Frame extra inputs
++XrAction frameBumperLeftAction, frameBumperRightAction, frameDpadUpAction, frameDpadDownAction;
++XrAction frameDpadLeftAction, frameDpadRightAction, frameViewAction, frameXAction, frameYAction;
++// bits in vrController_t.buttons not used by the stock VR_Button_* / axis flags
++#define FRAME_BTN_BUMPER     0x00000010
++#define FRAME_BTN_DPAD_UP    0x00000020
++#define FRAME_BTN_DPAD_DOWN  0x00000040
++#define FRAME_BTN_DPAD_LEFT  0x00000080
++#define FRAME_BTN_DPAD_RIGHT 0x00001000
++#define FRAME_BTN_VIEW       0x00002000
++#define FRAME_BTN_X          0x00000020
++#define FRAME_BTN_Y          0x00000040
+ XrAction trackpadRightAction;
+ XrAction moveOnLeftJoystickAction;
+ XrAction moveOnRightJoystickAction;
+@@ -304,6 +317,11 @@ static qboolean IN_SendInputAction(const char* action, qboolean inputActive, flo
+ 				}
+ 			}
+ 		}
++		else if (strcmp(action, "+zoom") == 0)
++		{
++			// Steam Frame: drive the VR scope view instead of cg_fov (ignored by the VR projection)
++			frameZoomHeld = inputActive;
++		}
+ 		else if (action[0] == '+')
+ 		{
+ 			char command[256];
+@@ -621,6 +639,15 @@ void VR_InitInstanceInput( VR_Engine* engine )
+ 	thumbstickRightClickAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "thumbstick_right", "Thumbstick right", 0, NULL);
+ 	thumbrestLeftTouchAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "thumbrest_left_touch", "Thumbrest Left Touch", 0, NULL);
+ 	thumbrestRightTouchAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "thumbrest_right_touch", "Thumbrest Right Touch", 0, NULL);
++	frameBumperLeftAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_bumper_left", "Left bumper", 0, NULL);
++	frameBumperRightAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_bumper_right", "Right bumper", 0, NULL);
++	frameDpadUpAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_dpad_up", "D-pad up", 0, NULL);
++	frameDpadDownAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_dpad_down", "D-pad down", 0, NULL);
++	frameDpadLeftAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_dpad_left", "D-pad left", 0, NULL);
++	frameDpadRightAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_dpad_right", "D-pad right", 0, NULL);
++	frameViewAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_view", "View", 0, NULL);
++	frameXAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_x", "Frame X", 0, NULL);
++	frameYAction = CreateAction(runningActionSet, XR_ACTION_TYPE_BOOLEAN_INPUT, "frame_y", "Frame Y", 0, NULL);
+ 	vibrateLeftFeedback = CreateAction(runningActionSet, XR_ACTION_TYPE_VIBRATION_OUTPUT, "vibrate_left_feedback", "Vibrate Left Controller Feedback", 0, NULL);
+ 	vibrateRightFeedback = CreateAction(runningActionSet, XR_ACTION_TYPE_VIBRATION_OUTPUT, "vibrate_right_feedback", "Vibrate Right Controller Feedback", 0, NULL);
+ 
+@@ -711,7 +738,7 @@ void VR_InitInstanceInput( VR_Engine* engine )
+ 	// Action creation
+ 	{
+ 		// Map bindings
+-		XrActionSuggestedBinding bindings[32]; // large enough for all profiles
++		XrActionSuggestedBinding bindings[48]; // large enough for all profiles (+9 Steam Frame actions)
+ 		int currBinding = 0;
+ 
+ 		{
+@@ -754,6 +781,17 @@ void VR_InitInstanceInput( VR_Engine* engine )
+ 				bindings[currBinding++] = ActionSuggestedBinding(thumbstickRightClickAction, "/user/hand/right/input/thumbstick/click");
+ 				bindings[currBinding++] = ActionSuggestedBinding(thumbrestLeftTouchAction, "/user/hand/left/input/thumbrest/touch");
+ 				bindings[currBinding++] = ActionSuggestedBinding(thumbrestRightTouchAction, "/user/hand/right/input/thumbrest/touch");
++				// Steam Frame: placeholder suggestions so SteamVR learns the Frame-only actions (the Frame
++				// binding from q3_controls.py replaces them with the real bumper / d-pad / view / X / Y sources)
++				bindings[currBinding++] = ActionSuggestedBinding(frameBumperLeftAction, "/user/hand/left/input/x/click");
++				bindings[currBinding++] = ActionSuggestedBinding(frameBumperRightAction, "/user/hand/right/input/a/click");
++				bindings[currBinding++] = ActionSuggestedBinding(frameDpadUpAction, "/user/hand/left/input/y/click");
++				bindings[currBinding++] = ActionSuggestedBinding(frameDpadDownAction, "/user/hand/left/input/x/click");
++				bindings[currBinding++] = ActionSuggestedBinding(frameDpadLeftAction, "/user/hand/left/input/thumbstick/click");
++				bindings[currBinding++] = ActionSuggestedBinding(frameDpadRightAction, "/user/hand/right/input/thumbstick/click");
++				bindings[currBinding++] = ActionSuggestedBinding(frameViewAction, "/user/hand/left/input/menu/click");
++				bindings[currBinding++] = ActionSuggestedBinding(frameXAction, "/user/hand/right/input/a/click");
++				bindings[currBinding++] = ActionSuggestedBinding(frameYAction, "/user/hand/right/input/b/click");
+ 				bindings[currBinding++] = ActionSuggestedBinding(vibrateLeftFeedback, "/user/hand/left/output/haptic");
+ 				bindings[currBinding++] = ActionSuggestedBinding(vibrateRightFeedback, "/user/hand/right/output/haptic");
+ 				bindings[currBinding++] = ActionSuggestedBinding(handPoseLeftAction, "/user/hand/left/input/aim/pose");
+@@ -994,6 +1032,8 @@ static void IN_VRController( qboolean isRightController, XrPosef pose )
+ 												(cl.snap.ps.weapon == WP_RAILGUN) &&
+ 												(VectorLength(vr.weaponoffset) < 0.24f) &&
+ 												cl.snap.ps.stats[STAT_HEALTH] > 0;
++		if (frameZoomHeld && cl.snap.ps.stats[STAT_HEALTH] > 0)
++			vr.weapon_zoomed = qtrue;
+ 
+ 		if (vr_twoHandedWeapons->integer && vr.weapon_stabilised)
+ 		{
+@@ -1630,6 +1670,14 @@ static void IN_VRButtons( qboolean isRightController, uint32_t buttons )
+ 	}
+ }
+ 
++static void IN_FrameInput(vrController_t* controller, XrAction action, int flag, char* name)
++{
++	if (GetActionStateBoolean(action).currentState)
++		IN_HandleActiveInput(&controller->buttons, flag, name, 0, qfalse);
++	else
++		IN_HandleInactiveInput(&controller->buttons, flag, name, 0, qfalse);
++}
++
+ void VR_ProcessInputActions( void )
+ {
+ 	vr.virtual_screen = VR_Gameplay_ShouldRenderInVirtualScreen();
+@@ -1662,6 +1710,17 @@ void VR_ProcessInputActions( void )
+ 	if (GetActionStateBoolean(thumbrestRightTouchAction).currentState) rButtons |= VR_Button_Thumbrest;
+ 	IN_VRButtons(qtrue, rButtons);
+ 
++	// Steam Frame extra inputs, each on its own vr_button_map_<slot>
++	IN_FrameInput(&leftController, frameBumperLeftAction, FRAME_BTN_BUMPER, "LBUMPER");
++	IN_FrameInput(&rightController, frameBumperRightAction, FRAME_BTN_BUMPER, "RBUMPER");
++	IN_FrameInput(&leftController, frameDpadUpAction, FRAME_BTN_DPAD_UP, "DPAD_UP");
++	IN_FrameInput(&leftController, frameDpadDownAction, FRAME_BTN_DPAD_DOWN, "DPAD_DOWN");
++	IN_FrameInput(&leftController, frameDpadLeftAction, FRAME_BTN_DPAD_LEFT, "DPAD_LEFT");
++	IN_FrameInput(&leftController, frameDpadRightAction, FRAME_BTN_DPAD_RIGHT, "DPAD_RIGHT");
++	IN_FrameInput(&leftController, frameViewAction, FRAME_BTN_VIEW, "VIEW");
++	IN_FrameInput(&rightController, frameXAction, FRAME_BTN_X, "FRAME_X");
++	IN_FrameInput(&rightController, frameYAction, FRAME_BTN_Y, "FRAME_Y");
++
+ 	//index finger click
+ 	XrActionStateBoolean indexState;
+ 	indexState = GetActionStateBoolean(indexLeftAction);

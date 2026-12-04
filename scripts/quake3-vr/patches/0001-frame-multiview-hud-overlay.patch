@@ -1,0 +1,348 @@
+Steam Frame: draw q3vr's HUD and screen overlay into multiview targets
+
+License: derived from RippeR37/q3vr (ioquake3), GPL-2.0, offered under that
+same license. The rest of this repository is MIT (see LICENSE).
+
+Every renderergl2 GLSL program is compiled with layout(num_views=2)
+(GL_OVR_multiview2). Mesa (zink) rejects a draw with such a program into a
+single-view framebuffer (GL_INVALID_OPERATION in glDrawElements). Desktop
+NVIDIA/AMD drivers tolerate it, so on PC this never showed. On the Frame it
+silently discarded everything drawn into:
+  - the _hud FBO (floating in-world HUD, vr_hudDrawStatus 1)
+  - the screen-overlay quad layer (static HUD vr_hudDrawStatus 2, reticle,
+    vignette, damage, and the single-player postgame Next/Replay menu)
+
+Fix: back both with 2-layer GL_TEXTURE_2D_ARRAY targets attached as 2 views.
+The HUD sprite samples a texture view (glTextureView) of layer 0. The overlay
+copies layer 0 into the acquired OpenXR swapchain image with
+glCopyImageSubData before release; a single-view FBO on layer 0 is the
+destination for the zoomed-scope blit. Falls back to the old single-view path
+if glTexStorage3D / glTextureView / glCopyImageSubData are unavailable.
+
+Apply on top of commit b55e8d7 (with or without q3_fixgl.sh).
+
+diff --git a/code/renderergl2/tr_backend.c b/code/renderergl2/tr_backend.c
+index 36ac207..4b44b5b 100644
+--- a/code/renderergl2/tr_backend.c
++++ b/code/renderergl2/tr_backend.c
+@@ -1877,7 +1877,7 @@ const void* RB_ScreenOverlayBuffer( const void* data ) {
+ 			{
+ 				qglBlitNamedFramebuffer(
+ 					tr.vrParms.mainSceneReadBuffer,
+-					tr.vrParms.screenOverlayBuffer,
++					tr.vrParms.screenOverlayBlitBuffer ? tr.vrParms.screenOverlayBlitBuffer : tr.vrParms.screenOverlayBuffer,
+ 					0, 0, tr.vrParms.mainSceneWidth, tr.vrParms.mainSceneHeight,
+ 					0, 0, tr.vrParms.screenOverlayWidth, tr.vrParms.screenOverlayHeight,
+ 					GL_COLOR_BUFFER_BIT,
+@@ -1935,8 +1935,7 @@ const void* RB_HUDBuffer( const void* data ) {
+ 			// Render to framebuffer
+ 			GL_BindFramebuffer(GL_FRAMEBUFFER, tr.hudFbo->frameBuffer);
+ 			qglBindRenderbuffer(GL_RENDERBUFFER, 0);
+-			qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tr.hudImage->texnum, 0);
+-			qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, tr.hudDepthImage->texnum, 0);
++			FBO_AttachHudTargets();
+ 
+ 			GLenum result = qglCheckFramebufferStatus(GL_FRAMEBUFFER);
+ 			if (result != GL_FRAMEBUFFER_COMPLETE)
+diff --git a/code/renderergl2/tr_fbo.c b/code/renderergl2/tr_fbo.c
+index e83e4f3..b90a7f3 100644
+--- a/code/renderergl2/tr_fbo.c
++++ b/code/renderergl2/tr_fbo.c
+@@ -21,6 +21,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+ ===========================================================================
+ */
+ // tr_fbo.c
++#ifdef USE_LOCAL_HEADERS
++#	include "SDL.h"
++#else
++#	include <SDL.h>
++#endif
+ #include "tr_local.h"
+ 
+ #include "tr_dsa.h"
+@@ -243,6 +248,78 @@ void FBO_Bind(FBO_t * fbo)
+ 	glState.currentFBO = fbo;
+ }
+ 
++/*
++============
++Multiview HUD targets (Steam Frame / Mesa fix)
++
++All GLSL programs are compiled with layout(num_views=2). Mesa refuses to draw with them into a
++single-view framebuffer, so the HUD FBO is backed by 2-layer array textures attached as 2 views
++and hudImage becomes a texture view of layer 0 (what the in-world HUD sprite samples).
++============
++*/
++typedef void (APIENTRYP FrameTexStorage3DProc)(GLenum, GLsizei, GLenum, GLsizei, GLsizei, GLsizei);
++typedef void (APIENTRYP FrameTextureViewProc)(GLuint, GLenum, GLuint, GLenum, GLuint, GLuint, GLuint, GLuint);
++
++static GLuint hudColorArray = 0;
++static GLuint hudDepthArray = 0;
++
++qboolean FBO_SetupMultiviewHud(void)
++{
++	FrameTexStorage3DProc pTexStorage3D = (FrameTexStorage3DProc)SDL_GL_GetProcAddress("glTexStorage3D");
++	FrameTextureViewProc pTextureView = (FrameTextureViewProc)SDL_GL_GetProcAddress("glTextureView");
++	int w = tr.hudImage->width, h = tr.hudImage->height;
++	GLint prevArray = 0, prev2D = 0;
++	GLuint view = 0;
++
++	hudColorArray = hudDepthArray = 0;
++	if (!pTexStorage3D || !pTextureView || !qglFramebufferTextureMultiviewOVR)
++	{
++		ri.Printf(PRINT_WARNING, "Multiview HUD unavailable, using single-view HUD buffer\n");
++		return qfalse;
++	}
++
++	qglGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &prevArray);
++	qglGetIntegerv(GL_TEXTURE_BINDING_2D, &prev2D);
++
++	qglGenTextures(1, &hudColorArray);
++	qglBindTexture(GL_TEXTURE_2D_ARRAY, hudColorArray);
++	pTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, w, h, 2);
++	qglGenTextures(1, &hudDepthArray);
++	qglBindTexture(GL_TEXTURE_2D_ARRAY, hudDepthArray);
++	pTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_DEPTH_COMPONENT24, w, h, 2);
++	qglBindTexture(GL_TEXTURE_2D_ARRAY, prevArray);
++
++	qglGenTextures(1, &view);
++	pTextureView(view, GL_TEXTURE_2D, hudColorArray, GL_RGBA8, 0, 1, 0, 1);
++	qglBindTexture(GL_TEXTURE_2D, view);
++	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++	qglBindTexture(GL_TEXTURE_2D, prev2D);
++
++	// The original 2D hudImage texture stays allocated (freed with the other images at shutdown
++	// would double-free the view otherwise); only the sampled name changes.
++	tr.hudImage->texnum = view;
++	ri.Printf(PRINT_ALL, "Multiview HUD buffer: %dx%d, 2 views\n", w, h);
++	return qtrue;
++}
++
++void FBO_AttachHudTargets(void)
++{
++	if (hudColorArray && hudDepthArray)
++	{
++		GL_BindFramebuffer(GL_FRAMEBUFFER, tr.hudFbo->frameBuffer);
++		qglFramebufferTextureMultiviewOVR(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, hudColorArray, 0, 0, 2);
++		qglFramebufferTextureMultiviewOVR(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, hudDepthArray, 0, 0, 2);
++	}
++	else
++	{
++		qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tr.hudImage->texnum, 0);
++		qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, tr.hudDepthImage->texnum, 0);
++	}
++}
++
+ /*
+ ============
+ FBO_Init
+@@ -312,8 +389,15 @@ void FBO_Init(void)
+ 
+ 	{
+ 		tr.hudFbo = FBO_Create("_hud", tr.hudImage->width, tr.hudImage->height);
+-		FBO_AttachImage(tr.hudFbo, tr.hudImage, GL_COLOR_ATTACHMENT0, 0);
+-		FBO_AttachImage(tr.hudFbo, tr.hudDepthImage, GL_DEPTH_ATTACHMENT, 0);
++		if (FBO_SetupMultiviewHud())
++		{
++			FBO_AttachHudTargets();
++		}
++		else
++		{
++			FBO_AttachImage(tr.hudFbo, tr.hudImage, GL_COLOR_ATTACHMENT0, 0);
++			FBO_AttachImage(tr.hudFbo, tr.hudDepthImage, GL_DEPTH_ATTACHMENT, 0);
++		}
+ 		R_CheckFBO(tr.hudFbo);
+ 
+ 		// clear render buffer
+diff --git a/code/renderergl2/tr_local.h b/code/renderergl2/tr_local.h
+index 8f469a4..dbcd3a2 100644
+--- a/code/renderergl2/tr_local.h
++++ b/code/renderergl2/tr_local.h
+@@ -878,6 +878,7 @@ typedef struct {
+ 	int			renderBuffer;
+ 	int			renderBufferOriginal;
+ 	int			screenOverlayBuffer;  // Framebuffer for screen overlay quad layer
++	int			screenOverlayBlitBuffer;  // Single-view FBO on layer 0 of the overlay, for blits
+ 	int			screenOverlayWidth;
+ 	int			screenOverlayHeight;
+ 	int			mainSceneReadBuffer;  // Framebuffer to read main scene from (layer 0) for mono blit
+@@ -2600,6 +2601,8 @@ void RE_SetVRHeadsetParms( const float projectionMatrix[16],
+ 					  float combinedFovX,
+ 					  float halfIpdMeters );
+ void RE_HUDBufferStart( qboolean clear );
++qboolean FBO_SetupMultiviewHud(void);
++void FBO_AttachHudTargets(void);
+ void RE_HUDBufferEnd( void );
+ void RE_ScreenOverlayBufferStart( qboolean clear );
+ void RE_ScreenOverlayBufferEnd( void );
+diff --git a/code/vr/vr_renderer.c b/code/vr/vr_renderer.c
+index f3a66f5..74756fc 100644
+--- a/code/vr/vr_renderer.c
++++ b/code/vr/vr_renderer.c
+@@ -287,6 +287,7 @@ void VR_Renderer_EndFrame(VR_Engine* engine)
+ 	// Release overlay swapchain only if it was acquired this frame
+ 	if (overlayAcquiredThisFrame)
+ 	{
++		VR_Swapchains_ResolveOverlay(swapchains);
+ 		VR_Swapchains_ReleaseOverlay(&swapchains->screenOverlay);
+ 	}
+ 
+diff --git a/code/vr/vr_swapchains.c b/code/vr/vr_swapchains.c
+index 585a4cb..7bc330a 100644
+--- a/code/vr/vr_swapchains.c
++++ b/code/vr/vr_swapchains.c
+@@ -1,4 +1,9 @@
+ #include "vr_swapchains.h"
++#ifdef USE_LOCAL_HEADERS
++#	include "SDL.h"
++#else
++#	include <SDL.h>
++#endif
+ 
+ #include "../renderergl2/tr_local.h"
+ 
+@@ -273,6 +278,62 @@ void VR_CreateScreenOverlaySwapchain(XrSession session, int64_t format, const Xr
+ 	free(swapchainImagesGL);
+ }
+ 
++GLuint VR_CreateScreenOverlayFramebuffer(GLuint colorImage);
++typedef void (APIENTRYP FrameTexStorage3DProc)(GLenum, GLsizei, GLenum, GLsizei, GLsizei, GLsizei);
++typedef void (APIENTRYP FrameCopyImageSubDataProc)(GLuint, GLenum, GLint, GLint, GLint, GLint,
++	GLuint, GLenum, GLint, GLint, GLint, GLint, GLsizei, GLsizei, GLsizei);
++static FrameCopyImageSubDataProc pCopyImageSubData = NULL;
++
++void VR_CreateScreenOverlayTargets(VR_SwapchainInfos* swapchains)
++{
++	FrameTexStorage3DProc pTexStorage3D = (FrameTexStorage3DProc)SDL_GL_GetProcAddress("glTexStorage3D");
++	pCopyImageSubData = (FrameCopyImageSubDataProc)SDL_GL_GetProcAddress("glCopyImageSubData");
++	swapchains->screenOverlayArray = 0;
++	swapchains->screenOverlayBlitFramebuffer = 0;
++	swapchains->screenOverlayIndex = 0;
++
++	if (!pTexStorage3D || !pCopyImageSubData || !qglFramebufferTextureMultiviewOVR)
++	{
++		swapchains->screenOverlayFramebuffer = VR_CreateScreenOverlayFramebuffer(swapchains->screenOverlay.images[0]);
++		return;
++	}
++
++	GLint prevArray = 0;
++	glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &prevArray);
++	glGenTextures(1, &swapchains->screenOverlayArray);
++	glBindTexture(GL_TEXTURE_2D_ARRAY, swapchains->screenOverlayArray);
++	pTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, (GLenum)swapchains->screenOverlay.swapchainFormat,
++		swapchains->screenOverlay.width, swapchains->screenOverlay.height, 2);
++	glBindTexture(GL_TEXTURE_2D_ARRAY, prevArray);
++
++	GLuint fb;
++	qglGenFramebuffers(1, &fb);
++	qglBindFramebuffer(GL_FRAMEBUFFER, fb);
++	qglFramebufferTextureMultiviewOVR(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, swapchains->screenOverlayArray, 0, 0, 2);
++	CHECK(qglCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE, "Incomplete multiview screen overlay Framebuffer");
++	swapchains->screenOverlayFramebuffer = fb;
++
++	qglGenFramebuffers(1, &fb);
++	qglBindFramebuffer(GL_FRAMEBUFFER, fb);
++	qglFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, swapchains->screenOverlayArray, 0, 0);
++	CHECK(qglCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE, "Incomplete screen overlay blit Framebuffer");
++	swapchains->screenOverlayBlitFramebuffer = fb;
++
++	qglBindFramebuffer(GL_FRAMEBUFFER, 0);
++}
++
++void VR_Swapchains_ResolveOverlay(VR_SwapchainInfos* swapchains)
++{
++	if (!swapchains->screenOverlayArray || !pCopyImageSubData)
++	{
++		return;
++	}
++	pCopyImageSubData(
++		swapchains->screenOverlayArray, GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0,
++		swapchains->screenOverlay.images[swapchains->screenOverlayIndex], GL_TEXTURE_2D, 0, 0, 0, 0,
++		swapchains->screenOverlay.width, swapchains->screenOverlay.height, 1);
++}
++
+ // Create a simple 2D framebuffer for the screen overlay
+ GLuint VR_CreateScreenOverlayFramebuffer(GLuint colorImage)
+ {
+@@ -508,8 +569,10 @@ VR_SwapchainInfos VR_CreateSwapchains(XrInstance instance, XrSystemId systemId,
+ 	}
+ 	swapchains.virtualScreenFramebuffer = VR_CreateVirtualScreenImageView(swapchains.color.virtualScreenImage);
+ 
+-	// Create screen overlay framebuffer (use first swapchain image)
+-	swapchains.screenOverlayFramebuffer = VR_CreateScreenOverlayFramebuffer(swapchains.screenOverlay.images[0]);
++	// Create screen overlay framebuffers. Rendering goes to a 2-layer array attached as 2 views
++	// (every GLSL program is multiview and Mesa rejects drawing them into a single-view FBO);
++	// VR_Swapchains_ResolveOverlay copies layer 0 into the acquired swapchain image.
++	VR_CreateScreenOverlayTargets(&swapchains);
+ 
+ 	free(views);
+ 	return swapchains;
+@@ -569,6 +632,17 @@ void VR_DestroySwapchains(VR_SwapchainInfos* swapchains)
+ 		qglDeleteFramebuffers(1, &swapchains->screenOverlayFramebuffer);
+ 		swapchains->screenOverlayFramebuffer = 0;
+ 	}
++	if (swapchains->screenOverlayBlitFramebuffer)
++	{
++		qglDeleteFramebuffers(1, &swapchains->screenOverlayBlitFramebuffer);
++		swapchains->screenOverlayBlitFramebuffer = 0;
++		tr.vrParms.screenOverlayBlitBuffer = 0;
++	}
++	if (swapchains->screenOverlayArray)
++	{
++		glDeleteTextures(1, &swapchains->screenOverlayArray);
++		swapchains->screenOverlayArray = 0;
++	}
+ 
+ 	VR_DestroyColorSwapchain(&swapchains->color);
+ 	VR_DestroyDepthSwapchain(&swapchains->depth);
+@@ -888,10 +962,15 @@ void VR_Swapchains_BindOverlayFramebuffer(VR_SwapchainInfos* swapchains, uint32_
+ 		return;
+ 	}
+ 
+-	// Bind the overlay framebuffer and re-attach the correct swapchain image
++	swapchains->screenOverlayIndex = index;
++	tr.vrParms.screenOverlayBlitBuffer = swapchains->screenOverlayBlitFramebuffer;
+ 	qglBindFramebuffer(GL_DRAW_FRAMEBUFFER, swapchains->screenOverlayFramebuffer);
+-	qglFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+-		swapchains->screenOverlay.images[index], 0);
++	if (!swapchains->screenOverlayArray)
++	{
++		// Fallback: render straight into the acquired swapchain image
++		qglFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
++			swapchains->screenOverlay.images[index], 0);
++	}
+ }
+ 
+ GLuint VR_Swapchains_GetOverlayFramebuffer(VR_SwapchainInfos* swapchains)
+diff --git a/code/vr/vr_swapchains.h b/code/vr/vr_swapchains.h
+index 004af2c..88107e5 100644
+--- a/code/vr/vr_swapchains.h
++++ b/code/vr/vr_swapchains.h
+@@ -28,6 +28,8 @@ void VR_Swapchains_Release(VR_SwapchainInfos* swapchains);
+ // Screen overlay (quad layer) swapchain functions
+ void VR_Swapchains_AcquireOverlay(VR_SwapchainInfo* overlay, uint32_t* index);
+ void VR_Swapchains_ReleaseOverlay(VR_SwapchainInfo* overlay);
++void VR_CreateScreenOverlayTargets(VR_SwapchainInfos* swapchains);
++void VR_Swapchains_ResolveOverlay(VR_SwapchainInfos* swapchains);
+ void VR_Swapchains_BindOverlayFramebuffer(VR_SwapchainInfos* swapchains, uint32_t index);
+ GLuint VR_Swapchains_GetOverlayFramebuffer(VR_SwapchainInfos* swapchains);
+ 
+diff --git a/code/vr/vr_types.h b/code/vr/vr_types.h
+index a69f721..e50a74c 100644
+--- a/code/vr/vr_types.h
++++ b/code/vr/vr_types.h
+@@ -48,7 +48,10 @@ typedef struct
+ 	GLuint* framebuffers;
+ 	GLuint** eyeFramebuffers; // separate FBOs with bound only single eye image
+ 	GLuint virtualScreenFramebuffer;
+-	GLuint screenOverlayFramebuffer;    // FBO for screen overlay rendering
++	GLuint screenOverlayFramebuffer;    // FBO for screen overlay rendering (2 views on screenOverlayArray)
++	GLuint screenOverlayArray;          // 2-layer render target; layer 0 is copied to the swapchain image
++	GLuint screenOverlayBlitFramebuffer; // single-view FBO on layer 0 (blit destination)
++	uint32_t screenOverlayIndex;        // swapchain image acquired this frame
+ } VR_SwapchainInfos;
+ 
+ typedef struct

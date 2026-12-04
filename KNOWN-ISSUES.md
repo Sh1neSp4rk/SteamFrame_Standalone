@@ -103,6 +103,12 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Workaround:** move the old files aside, launch once so SteamVR writes a fresh `_0` default (that launch uses its automatic layout), overwrite that file with the Frame binding and lock it ([watchbind.sh](scripts/halo-mcc/watchbind.sh), [apply-frame-binding.ps1](scripts/halo-mcc/windows/apply-frame-binding.ps1)). Stick clicks belong inside the joystick source (`inputs: { position, click }`).
 - **Also seen with nothing changed (Counter-Strike VR, 2026-11-03):** the game, its action list and the locked file were exactly as they were 11 days earlier, when the binding loaded. SteamVR again logged `Unable to write` and `Loading 0 bindings`, with no `attempting to load default config` line after them. The same two passes fixed it ([cs_rebind.sh](scripts/counter-strike-vr/cs_rebind.sh) `nobuild`). The trigger is unknown.
 
+### The read-only binding trick stopped working (SteamOS 20261201)
+
+- **Observed:** after the SteamOS update of 2026-12-01 (new SteamVR, dated 2026-11-25), every app whose Frame binding was written over the generated `steam.app.<id>_oculus_touch_0_binding.json` and locked read-only lost all controller input. SteamVR still logs `SetXrInputConfig failed. Unable to write OpenXR binding` and `Loading 0 bindings into context`, but no longer follows with `attempting to load default config` from that file. That was the "Also seen with nothing changed" case above, now on every launch. Affected on the headset: Quake III VR, Jedi Academy VR, Jedi Outcast VR, Counter-Strike VR, Unreal Revived VR.
+- **Fix:** keep the Frame binding as a separate file and select it per app with `vrcmd --set-settings-string steam.app.<id>.frame_controller_CurrentURL_openxr file://<path>` (plus the `frame_controller_250820_CurrentURL_openxr` key). Make the generated default writable again. SteamVR saves the selection to `steamvr.vrsettings` itself and loads the file at the next app start (`attempting to load current setting config from file ...`), with no session restart. The per-app selection already worked for Quake, Quake II and Red Faction.
+- **Applied 2026-12-04** on the headset to all five apps (Quake III confirmed in the headset, including that a floated desktop window no longer took control: that was the same breakage) (binding copies: `~/PCVR/Q3VR-game/q3vr_frame_binding.json`, `~/PCVR/JKXR/{jka,jko}/jkxr_frame_binding.json`, `~/PCVR/CSVR/csvr_frame_binding.json`, `~/PCVR/UnrealRevivedVR/ur_frame_binding.json`). [q3_controls.py](scripts/quake3-vr/q3_controls.py) uses the new method. `jk_controls.py`, `cs_controls.py`, `ur_controls.py` and the lock steps in the scripts above still describe the old trick and need the same change.
+
 ### SteamVR blanks the world below about 20 fps
 
 - **Observed:** a scene application rendering slower than roughly 20 fps shows a black world while its own menu panels and overlays stay visible and audio keeps playing. It looks like a rendering bug and is a frame-rate problem. Quake VR: Unleashed at 1728x1728 per eye (39 ms a frame) is the reference case.
@@ -184,6 +190,18 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 ### No single-buffered GLX fbconfig under gamescope
 
 - **Observed:** a port requesting a single-buffered window (q3vr's `SDL_GL_DOUBLEBUFFER 0`) failed with `GLXBadFBConfig`. Request double buffering; the window is only a mirror.
+
+### Multiview shaders cannot draw into single-view framebuffers
+
+- **Observed:** q3vr compiles every shader with `layout(num_views=2)` (GL_OVR_multiview2). Mesa (zink) rejects a draw with such a program into a framebuffer whose view count differs (`GL_INVALID_OPERATION in glDrawElements`), and nothing is drawn. The port's HUD buffer and screen-overlay quad layer are single-view, so the HUD, the reticle and the postgame menu were invisible. Desktop drivers accept the mismatch, so PC-tested VR ports can lose whole render paths on the Frame without any visible error.
+- **Workaround:** back such render targets with a 2-layer array texture attached with `glFramebufferTextureMultiviewOVR(..., 0, 2)`, then sample or copy layer 0 (q3vr: `scripts/quake3-vr/patches/0001-frame-multiview-hud-overlay.patch`).
+- **Diagnosis:** put `export MESA_DEBUG=1` in the launch wrapper and every rejected GL call is printed to the game's log. A native port launched over SSH with the headset off-face still renders frames (game time pauses), so a temporary build that dumps textures with `glGetTextureSubImage` shows what each buffer actually holds.
+
+### ioquake3 clients hang at "Awaiting gamestate" when a map restart hits a download
+
+- **Observed:** on public Quake III servers, a mid-session map change to a map the client lacks downloads it and then hangs at "Awaiting gamestate". The server's `map_restart` (end of warmup) lands during the download; the server then drops the client's `donedl` as outdated (`ignoring pre map_restart / outdated client message`) and never resends the gamestate. This is a stock ioquake3 client/server gap, not specific to the Frame. Large custom maps on slow UDP downloads make it common.
+- **Workaround:** the client reconnects when no gamestate arrives 5 s after the download (q3vr: `scripts/quake3-vr/patches/0002-reconnect-after-download-map-restart.patch`). A manual reconnect also works.
+- **Testing:** the q3vr source builds a dedicated server (`-DBUILD_SERVER=ON -DBUILD_CLIENT=OFF`, plus `-I/usr/include/SDL2` and stubs for `VR_Init`, `VR_ProcessFrame` (which must call `Com_Frame`), `VR_PrepareForShutdown`, `vr` and `vr_refreshrate`). Run it on the headset with an rcon password and drive map changes over UDP rcon.
 
 ### Performance envelope
 
