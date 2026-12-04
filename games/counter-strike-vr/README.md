@@ -37,7 +37,7 @@ Counter-Strike 1.6 on the open-source Xash3D FWGS engine with OpenXR, motion-con
 
 `cs_port_client.py` fixes the client's header order and moves the calibration file to `cstrike/models/vr_weapons.cfg`. `cs_xiph.sh`, `cs_subfix.sh` and `cs_sub2.sh` fetch the pinned submodule commits, the Xiph ones from the `github.com/xiph` mirrors.
 
-Controls: `cs_controls.py` writes a `frame_controller` binding over SteamVR's auto-generated Touch default and makes it read-only (SteamVR logs "Unable to write" and loads it at the next start, no VR restart), plus `cstrike/frame_controls.cfg`, which the launcher execs every start. The player name: `cs_name.py` writes `cstrike/frame_name.cfg` at every launch from `cstrike/frame_name.txt` if present, else the Steam persona name, else "Player", so the prompt never appears.
+Controls: `cs_controls.py` writes a `frame_controller` binding to `game/csvr_frame_binding.json` and selects it per app with `vrcmd --set-settings-string ... frame_controller_CurrentURL_openxr` (SteamVR loads it at the next start, no VR restart). (Until 2026-12 it was written over SteamVR's generated Touch default and locked read-only; the SteamOS 20261201 SteamVR stopped loading that, and the controls went dead. See KNOWN-ISSUES.) It also writes `cstrike/frame_controls.cfg`, which the launcher execs every start. The player name: `cs_name.py` writes `cstrike/frame_name.cfg` at every launch from `cstrike/frame_name.txt` if present, else the Steam persona name, else "Player", so the prompt never appears.
 
 ## Exact commands
 
@@ -54,7 +54,7 @@ ssh frame "bash ~/PCVR/CSVR/cs_build_engine.sh && bash ~/PCVR/CSVR/cs_build_game
 # hard-link Steam's Counter-Strike into game/, copy CSVR's VR models and bot configs over the links, add the shortcut
 ssh frame "bash ~/PCVR/CSVR/cs_setup.sh"
 
-# Frame binding over the read-only Touch default, and frame_controls.cfg
+# Frame binding selected per app (vrcmd), and frame_controls.cfg
 ssh frame "python3 ~/PCVR/CSVR/cs_controls.py"
 
 # launch through Steam and summarise the logs; after engine changes that add actions, use cs_rebind.sh instead
@@ -96,7 +96,7 @@ Tap the d-pad: the Frame repeats a held d-pad (see [KNOWN-ISSUES.md](../../KNOWN
 ## Status and known issues
 
 - Working with bots offline; controls and the menu cursor confirmed.
-- After adding OpenXR actions to the engine, SteamVR's default binding must be regenerated before the Frame binding is locked over it; `cs_rebind.sh` does the two passes.
+- After adding OpenXR actions to the engine, launch once so SteamVR learns them, then select the Frame binding again; `cs_rebind.sh` does the two passes.
 - On 2026-11-03 the controls went dead with nothing changed on our side (`Loading 0 bindings`); `cs_rebind.sh nobuild` restored them.
 - The player name comes from a file or the Steam persona name; there is no in-headset keyboard.
 

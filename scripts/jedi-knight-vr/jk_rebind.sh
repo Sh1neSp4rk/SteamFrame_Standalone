@@ -1,6 +1,7 @@
 #!/bin/bash
 # After engine changes that add OpenXR actions: rebuild, let SteamVR regenerate both games' defaults (so it knows every
-# action), lock the Frame bindings over them, then start Jedi Academy for play.
+# action), select the Frame bindings per app (jk_controls.py), then start Jedi Academy for play.
+# (Before SteamOS 20261201 this locked the bindings over the defaults; see KNOWN-ISSUES.)
 L=~/.local/share/Steam/logs/vrserver.txt
 pkill -9 -f 'open(jk|jo)_sp[.]aarch64'; sleep 2
 bash ~/PCVR/JKXR/jk_build.sh > /tmp/jk_build.out 2>&1 || { tail -30 /tmp/jk_build.out; exit 1; }
@@ -20,5 +21,5 @@ EOF
 done
 python3 ~/PCVR/JKXR/jk_controls.py
 bash ~/PCVR/JKXR/jk_launch.sh jka 25 keep > /dev/null 2>&1
-grep -a -E 'Unable to write|Loading [0-9]+ bindings|attempting to load default|Successfully loaded binding' $L | tail -4 | cut -c1-200
+grep -a -E 'Loading [0-9]+ bindings|attempting to load current setting|Successfully loaded binding' $L | tail -4 | cut -c1-200
 pgrep -f 'openjk_sp[.]aarch64' > /dev/null && echo "Jedi Academy running"

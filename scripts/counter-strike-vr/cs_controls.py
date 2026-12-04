@@ -3,9 +3,11 @@
 
 Two parts:
  1. A frame_controller binding for the app's OpenXR actions (running_action_set; the engine port adds bumper_left,
-    bumper_right and view_button). SteamVR only offers its auto-generated Touch default for this app, so the Frame
-    binding is written OVER that file and made read-only: SteamVR logs "Unable to write" and loads ours on the next
-    app start, no SteamVR restart needed (same trick as Unreal Revived).
+    bumper_right and view_button), written to ~/PCVR/CSVR/game/csvr_frame_binding.json and selected for the app with
+    vrcmd (frame_controller_CurrentURL_openxr and the _250820_ key). SteamVR saves the selection itself and loads the
+    file at the next app start ("attempting to load current setting config"), no SteamVR restart needed.
+    (Until 2026-12 the binding was written over SteamVR's generated Touch default and locked read-only; the SteamVR in
+    SteamOS 20261201 no longer loads a file it failed to write, which left the game with no controls.)
  2. cstrike/frame_controls.cfg: what each button does (the engine maps buttons to console commands through vr_button_*
     variables). csvr-run.sh execs it at every launch, so menu changes to those variables don't stick.
 
@@ -16,14 +18,21 @@ Layout (user rules: L bumper jump, L trigger crouch, R trigger fire, R bumper se
   Left:  trigger crouch, bumper jump, stick move, stick click night vision, view = scoreboard, grip (80%) walk (hold),
          d-pad up/down primary/secondary ammo, left spray, right team menu (tap: the Frame d-pad repeats when held).
 SteamVR must already know every action named here (it learns them from the game's suggested bindings): after an engine
-change that adds actions, delete the default file, start the game once so SteamVR regenerates it, then run this again.
+change that adds actions, start the game once so SteamVR picks them up, then run this again.
 """
-import json, os, shutil, stat
+import json, os, subprocess
 
 APP = "steam.app.3307658986"
 CFG_DIR = os.path.expanduser("~/.config/openvr/config/openxr")
-TARGET = os.path.join(CFG_DIR, APP + "_oculus_touch_0_binding.json")
+GENERATED = os.path.join(CFG_DIR, APP + "_oculus_touch_0_binding.json")
 GAME = os.path.expanduser("~/PCVR/CSVR/game")
+BINDING = os.path.join(GAME, "csvr_frame_binding.json")
+VRCMD = "/opt/steamvr/bin/linuxarm64/vrcmd"
+
+def select_binding(app, path):
+    """Per-app Frame binding selection; vrserver persists it to steamvr.vrsettings and applies it at the next start."""
+    for key in ("frame_controller_CurrentURL_openxr", "frame_controller_250820_CurrentURL_openxr"):
+        subprocess.run([VRCMD, "--set-settings-string", f"{app}.{key}", "file://" + path], check=True, capture_output=True)
 A = "/actions/running_action_set/in/"
 L, R = "/user/hand/left/input/", "/user/hand/right/input/"
 
@@ -73,15 +82,11 @@ binding = {
         "sources": sources}},
 }
 
-os.makedirs(CFG_DIR, exist_ok=True)
-if os.path.exists(TARGET):
-    if not os.path.exists(TARGET + ".orig"):
-        shutil.copy(TARGET, TARGET + ".orig")
-    os.chmod(TARGET, 0o644)
-json.dump(binding, open(TARGET, "w"), indent=2)
-os.chmod(TARGET, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)      # read-only: SteamVR can't replace it
-json.dump(binding, open(os.path.join(GAME, "csvr_frame_binding.json"), "w"), indent=2)
-print("binding:", TARGET, "(read-only)")
+if os.path.exists(GENERATED):
+    os.chmod(GENERATED, 0o644)      # SteamVR manages its own default again (older versions of this script locked it)
+json.dump(binding, open(BINDING, "w"), indent=2)
+select_binding(APP, BINDING)
+print("binding:", BINDING, "selected for", APP)
 
 cfg = """// Steam Frame standard layout for Counter-Strike VR. Exec'd by csvr-run.sh at every launch (edit here, not in the menu).
 vr_button_alt ""

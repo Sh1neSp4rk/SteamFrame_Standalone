@@ -22,10 +22,21 @@ menu (either hand) Start, view (either hand) Back, triggers LT/RT) -> Unreal key
   sticks              stick                  sticks        move / turn (the mod's VR turning)
   R Y, L d-pad right, grips: unbound (no pad button left; grips stay free per the standard)
 
-Writes ur_frame_binding.json, installs it as the app's Touch default (read-only, so SteamVR can't regenerate it) and
-blocks the other generated defaults (Index, Vive, generic) so the context holds one profile; also selects it in
-steamvr.vrsettings for later SteamVR starts. Edits User.ini binds and VRAimMode=1. Run with the game closed."""
+Writes ur_frame_binding.json and selects it per app with vrcmd (frame_controller_CurrentURL_openxr and the _250820_
+key; SteamVR persists it and loads the file at the next app start, no restart). Any other generated default (Index,
+Vive, generic) is blanked to a read-only {} so the context holds one profile (with the frame-quadfix layer forwarding
+only the Touch suggestion none is generated; this blocking is untested on the SteamOS 20261201 SteamVR, which no longer
+loads a file it failed to write). Edits User.ini binds and VRAimMode=1. Run with the game closed.
+(Until 2026-12 the Frame binding itself was also locked over the generated Touch default; that stopped working with
+SteamOS 20261201 and left the game with no controls.)"""
 import json, os, re, shutil, stat, subprocess
+
+VRCMD = '/opt/steamvr/bin/linuxarm64/vrcmd'
+
+def select_binding(app, path):
+    """Per-app Frame binding selection; vrserver persists it to steamvr.vrsettings and applies it at the next start."""
+    for key in ('frame_controller_CurrentURL_openxr', 'frame_controller_250820_CurrentURL_openxr'):
+        subprocess.run([VRCMD, '--set-settings-string', f'{app}.{key}', 'file://' + path], check=True, capture_output=True)
 
 HOME = os.path.expanduser('~'); D = f'{HOME}/PCVR/UnrealRevivedVR'
 APPID = open(f'{D}/appid.txt').read().strip(); APP = f'steam.app.{APPID}'
@@ -61,17 +72,14 @@ binding = {
 out = f'{D}/ur_frame_binding.json'
 json.dump(binding, open(out, 'w'), indent=3); print('wrote', out)
 
-# SteamVR side: our file in the Touch default's place (read-only), other generated defaults blocked
+# SteamVR side: the Touch default left to SteamVR, any other generated profile blocked, our file selected per app
 for f in os.listdir(XR):
-    if not f.startswith(APP + '_'): continue
+    if not f.startswith(APP + '_') or f.endswith('.orig'): continue
     p = f'{XR}/{f}'; os.chmod(p, 0o644)
     if '_oculus_touch_' in f:
-        if not os.path.exists(p + '.orig'): shutil.copy(p, p + '.orig')
-        shutil.copy(out, p)
-    else:
-        open(p, 'w').write('{}')
-    os.chmod(p, 0o444); print('locked', f, '(frame layout)' if '_oculus_touch_' in f else '(blocked)')
-subprocess.run(['python3', f'{HOME}/PCVR/bin/vrsettings_bind.py', APP, 'openxr', out], check=False)
+        continue  # SteamVR manages its own default again (older versions of this script locked ours over it)
+    open(p, 'w').write('{}'); os.chmod(p, 0o444); print('blocked', f)
+select_binding(APP, out); print('selected', out, 'for', APP)
 
 # Unreal side: pad binds + controller aiming
 binds = {'Joy1': 'InventoryActivate', 'Joy2': 'InventoryNext', 'Joy3': 'PrevWeapon', 'Joy4': 'NextWeapon',
