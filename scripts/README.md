@@ -62,7 +62,7 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 | [q3_build.sh](quake3-vr/q3_build.sh) | Builds q3vr with cmake/ninja, shimming its vcpkg OpenXR dependency to SteamVR's loader. |
 | [q3_fixgl.sh](quake3-vr/q3_fixgl.sh) | **GPL.** Switches the mirror window to double buffering (zink under gamescope has no single-buffered fbconfig) and rebuilds. |
 | [q3_patch.sh](quake3-vr/q3_patch.sh) | **GPL.** Applies [patches/](quake3-vr/patches/) in order: 0001 HUD/overlay under Mesa, 0002 reconnect after a download interrupted by a map restart, 0003 every Frame input plus a working zoom. Rebuilds and installs `q3vr` plus a verified `pakQ3VR.pk3`. |
-| [q3_controls.py](quake3-vr/q3_controls.py) | Writes the read-only `frame_controller` binding over SteamVR's generated Touch default and sets the `vr_button_map_*` layout in `q3config.cfg`. |
+| [q3_controls.py](quake3-vr/q3_controls.py) | Writes the `frame_controller` binding to the game folder, selects it per app with `vrcmd` (`frame_controller_CurrentURL_openxr`), and sets the `vr_button_map_*` layout in `q3config.cfg`. |
 | [q3vr-run.sh](quake3-vr/q3vr-run.sh) | Launch wrapper. |
 
 ### quakevr-unleashed ([games/quakevr-unleashed](../games/quakevr-unleashed/))

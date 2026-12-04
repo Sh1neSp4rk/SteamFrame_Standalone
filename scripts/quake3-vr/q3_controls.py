@@ -5,17 +5,23 @@ Needs the engine patch patches/0003-frame-controller-inputs-and-zoom.patch (adds
 frame_bumper_left/right, frame_dpad_*, frame_view, frame_x, frame_y with their vr_button_map_<slot> cvars, and
 makes "+zoom" drive the VR scope view). Apply it with q3_patch.sh.
 
-1. Writes a frame_controller OpenXR binding OVER SteamVR's auto-generated Touch default and makes it read-only,
-   so SteamVR loads it at the next app start without a VR restart. SteamVR must already know the frame_* actions:
-   after installing the patched engine, move the generated file aside, start the game once, then run this.
+1. Writes a frame_controller OpenXR binding to ~/PCVR/Q3VR-game/q3vr_frame_binding.json and selects it for the app
+   with vrcmd (frame_controller_CurrentURL_openxr and the _250820_ variant). SteamVR saves that to steamvr.vrsettings
+   itself and loads the file at the next app start, no VR restart. SteamVR must already know the frame_* actions:
+   after installing the patched engine, start the game once so SteamVR generates its Touch default, then run this.
+   (Until 2026-12 this overwrote the generated default and made it read-only; the SteamVR in SteamOS 20261201 no
+   longer falls back to that file when its write fails, which left the game with no binding at all.)
 2. Sets the vr_button_map_* cvars in q3config.cfg (game must be closed; backup q3config.cfg.bak-frame-controls).
 
-Undo: chmod u+w the binding and restore <binding>.orig; restore the q3config backup.
+Undo: vrcmd --set-settings-string steam.app.3668573126.frame_controller_CurrentURL_openxr "" (and the _250820_ key);
+restore the q3config backup.
 """
-import json, os, re, shutil, stat, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 
 APP = "steam.app.3668573126"
 CFG = os.path.expanduser("~/.config/openvr/config/openxr")
+BINDING = os.path.expanduser("~/PCVR/Q3VR-game/q3vr_frame_binding.json")
+VRCMD = "/opt/steamvr/bin/linuxarm64/vrcmd"
 Q3CFG = os.path.expanduser("~/PCVR/Q3VR-game/home/baseq3/q3config.cfg")
 SET = "/actions/running_action_set"
 A = SET + "/in/"
@@ -62,7 +68,7 @@ sources += [
 binding = {
     "name": "Quake III VR - Steam Frame layout",
     "description": "R: trigger fire, bumper zoom, A jump, B next weapon, X previous weapon, Y gauntlet, stick turn, menu. "
-                   "L: trigger crouch, bumper jump, stick move, view scoreboard, d-pad weapons/use item/gauntlet. "
+                   "L: trigger crouch, bumper jump, stick move, view scoreboard, d-pad weapons/use item/gesture. "
                    "Grips keep q3vr's weapon wheel (right) and two-hand stabilise (left).",
     "controller_type": "frame_controller", "category": "openxr",
     "interaction_profile": "/interaction_profiles/oculus/touch_controller",
@@ -77,23 +83,22 @@ binding = {
 }
 
 def write_binding():
-    target = os.path.join(CFG, APP + "_oculus_touch_0_binding.json")
-    if not os.path.exists(target):
-        sys.exit(f"{target} missing: start Quake III VR once so SteamVR generates it, then rerun")
-    known = json.load(open(target))
+    generated = os.path.join(CFG, APP + "_oculus_touch_0_binding.json")
+    if not os.path.exists(generated):
+        sys.exit(f"{generated} missing: start Quake III VR once so SteamVR generates it, then rerun")
+    known = json.load(open(generated))
     if known.get("controller_type") != "frame_controller":
         names = {v["output"].rsplit("/", 1)[1] for b in known["bindings"].values()
                  for s in b.get("sources", []) for v in s["inputs"].values()}
         missing = sorted({v["output"].rsplit("/", 1)[1] for s in sources for v in s["inputs"].values()} - names)
         if missing:
-            sys.exit(f"SteamVR's default lacks {missing}: install the patched engine, move {target} aside, "
-                     "start the game once, rerun")
-        if not os.path.exists(target + ".orig"):
-            shutil.copy(target, target + ".orig")
-    os.chmod(target, 0o644)
-    json.dump(binding, open(target, "w"), indent=2)
-    os.chmod(target, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-    print(f"binding: {target} (read-only)")
+            sys.exit(f"SteamVR's default lacks {missing}: install the patched engine, start the game once, rerun")
+    os.chmod(generated, 0o644)  # SteamVR manages its own default again (older versions of this script locked it)
+    json.dump(binding, open(BINDING, "w"), indent=2)
+    for key in ("frame_controller_CurrentURL_openxr", "frame_controller_250820_CurrentURL_openxr"):
+        subprocess.run([VRCMD, "--set-settings-string", f"{APP}.{key}", "file://" + BINDING],
+                       check=True, capture_output=True)
+    print(f"binding: {BINDING} selected for {APP}")
 
 def write_config():
     if subprocess.run(["pgrep", "-x", "q3vr"], capture_output=True).returncode == 0:
