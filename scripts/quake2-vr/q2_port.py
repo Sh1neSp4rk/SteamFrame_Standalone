@@ -87,6 +87,21 @@ patch("src/vr/vr_surface.c", [
      "\tXrSwapchainImageReleaseInfo releaseInfo = {XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};\n\n"
      "\tglFinish();  /* Steam Frame/zink: the image must be complete before the compositor reads it */\n"
      "\tQ2XR_CHECK_XR(xrReleaseSwapchainImage(fb->Handle, &releaseInfo));\n"),
+    # One glFinish per frame is enough: GL executes in order and the compositor reads both eyes only after
+    # xrEndFrame, so finishing after the last eye completes the first too. The per-eye glFinish stalled the CPU
+    # once more per frame (2026-11-29: part of getting Quake II under the 13.9 ms budget at 72 Hz).
+    ("static void\nq2xrFramebuffer_Release(q2xrFramebuffer *fb)\n{\n"
+     "\tXrSwapchainImageReleaseInfo releaseInfo = {XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};\n\n"
+     "\tglFinish();  /* Steam Frame/zink: the image must be complete before the compositor reads it */\n",
+     "static void\nq2xrFramebuffer_Release(q2xrFramebuffer *fb, qboolean finish)\n{\n"
+     "\tXrSwapchainImageReleaseInfo releaseInfo = {XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};\n\n"
+     "\t/* Steam Frame/zink: images must be complete before the compositor reads them (after xrEndFrame);\n"
+     "\t   one glFinish after the last eye covers every earlier eye, the others only need a flush */\n"
+     "\tif (finish)\n\t\tglFinish();\n\telse\n\t\tglFlush();\n"),
+    ("\t\t}\n\n\t\tq2xrFramebuffer_Release(fb);\n",
+     "\t\t}\n\n\t\tq2xrFramebuffer_Release(fb, eye == eyeCount - 1);\n"),
+    ("\t\tgl.BindFramebuffer(GL_FRAMEBUFFER, 0);\n\t\tq2xrFramebuffer_Release(fb);\n",
+     "\t\tgl.BindFramebuffer(GL_FRAMEBUFFER, 0);\n\t\tq2xrFramebuffer_Release(fb, true);\n"),
     # one-time log of both eye poses/FOVs, to compare against the fixed-IPD stereo the renderer uses
     ("\t\t\t&viewCount, gApp.Views));\n",
      "\t\t\t&viewCount, gApp.Views));\n\n"

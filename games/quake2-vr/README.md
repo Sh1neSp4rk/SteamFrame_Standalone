@@ -1,6 +1,6 @@
 # Quake II VR
 
-**Status:** Working. Native ARM64 build of Quake-II-PCVR with a GLX OpenXR binding, both expansions, 72 Hz, standard Frame layout.
+**Status:** Working. Native ARM64 build of Quake-II-PCVR with a GLX OpenXR binding, both expansions, 90 Hz (MSAA and model shadows off), standard Frame layout.
 
 | | |
 |---|---|
@@ -22,6 +22,10 @@ Team Beef's Quake2Quest brought to PC VR by GameOrDie007, compiled on the Frame.
 - **ELF symbol interposition.** The `quake2` executable exports `R_SetMode` and friends, and `ref_gl1.so` bound to those instead of its own copies, spinning forever in `R_SetMode`. Windows DLLs never see the executable's symbols; ELF does.
 - **OpenGL/zink: black screen on launch.** The shipped `baseq2/config.cfg` asks for `vr_supersampling 2` with `vr_msaa 8`, a 3456x3456 8x multisampled framebuffer the Adreno cannot allocate: `VR: incomplete multisample framebuffer`.
 - **OpenGL/zink: right eye unsteady.** SteamVR read the right eye image before zink had finished drawing it. Only the left eye was implicitly flushed by the desktop mirror's swap.
+- **Right eye smearing again, and low frame rate (found 2026-11-29).** Two separate causes:
+  - **Foveation layer.** A SteamOS update (2026-10-22 18:16, after this port was validated that morning) added Valve's FDM foveated-rendering layer (`deckard-vulkan-layers`). It reaches GL games through zink, and with this port's separate per-eye swapchains it made the right eye smear and lag. Disabling it fixed the eye (confirmed in the headset).
+  - **Mesa trace markers.** SteamOS ships a development Mesa (26.3.0-devel) with `util_gpuvis` CPU trace markers. For every GL draw it formats begin/end strings and `write()`s them to tracefs `trace_marker`; the writes fail (EBADF) but still cost the work. The GL1 renderer makes thousands of small draws per frame, about 6500 failed writes per frame, so the game took 25 ms CPU / 18 ms GPU per frame against 13.9 ms at 72 Hz, and SteamVR reprojected about 60% of frames. Found with `perf` (driver threads in `printf`/`write`) and a `write()`-sampling preload. Quake III VR barely notices: it batches its draws.
+  - A per-eye `glFinish()` added one more CPU stall per frame.
 - **Toolchain.** `teambeef/mathlib.c` uses `sincosf` (needs `_GNU_SOURCE`); old duplicate globals need `-fcommon`.
 - **Missing tool.** The release's setup generates weapon-wheel icons with Python Pillow, which the Frame does not have.
 
@@ -30,7 +34,9 @@ Team Beef's Quake2Quest brought to PC VR by GameOrDie007, compiled on the Frame.
 - `q2_port.py` gives `vr_surface.c` an `XR_USE_PLATFORM_XLIB` path: `XrGraphicsBindingOpenGLXlibKHR` from SDL's X11 display and the current GLX context and drawable, GL entry points through `glXGetProcAddressARB`, and the CMake Linux target linked to OpenXR, GL and dl. The Unix `main.c` gets the same VR bring-up and frame loop tail as the Windows one. Idempotent.
 - `q2_build.sh` builds with cmake/ninja, `-fcommon -D_GNU_SOURCE`, SteamVR's ARM64 `libopenxr_loader.so` by full path, and `-Wl,-Bsymbolic` on the shared and module linker flags so the `.so` modules bind to their own symbols.
 - The on-headset helper `q2_cfgfix.sh` (not in this repo) sets `vr_supersampling 1.0` and `vr_msaa 2` in `baseq2/config.cfg`.
-- A `glFinish()` before `xrReleaseSwapchainImage` for the right eye. `glFlush()` is not enough.
+- A `glFinish()` before `xrReleaseSwapchainImage` for the right eye. `glFlush()` is not enough. Since 2026-11-29 only the last eye of a frame gets `glFinish()` and earlier eyes a `glFlush()`: GL runs in order and the compositor reads both images only after `xrEndFrame` (`q2_port.py`).
+- `q2vr-run.sh` exports `DISABLE_VULKAN_FDM_INJECTION_LAYER=1` (keeps Valve's foveation layer out of this game) and preloads [`no_trace_marker.so`](../../scripts/common/no_trace_marker.c), which fails the open of tracefs `trace_marker` so Mesa's `util_gpuvis` disables itself (the log shows `util_gpuvis: Failed to initialize tracing`). Build it on the headset: `cc -O2 -shared -fPIC -o ~/PCVR/bin/no_trace_marker.so no_trace_marker.c -ldl`.
+- Measured on `base1` (SteamVR's per-app stats): before, 25.5 ms CPU / 17.6 ms GPU; with the trace markers blocked, 14.3 / 12.1; adding the single `glFinish`, 13.8 / 9.3, with reprojection down from about half the frames to 5% (mostly the load screen). MSAA, stencil shadows and the desktop mirror each cost under 1 ms and stay as they were.
 - Weapon-wheel icons stay blank.
 
 ## Exact commands
@@ -75,7 +81,20 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/Quake2VR-game/q
 
 ## Status and known issues
 
-- Working at 72 Hz with the standard layout.
+- Working at 90 Hz with the standard layout (confirmed in the headset 2026-11-29). Right eye fixed (confirmed in the headset 2026-11-29); frame times inside the 72 Hz budget since the trace-marker and `glFinish` changes; smooth in the headset (confirmed 2026-11-29).
+- **90 Hz since 2026-11-29 (user's choice).** SteamVR per-app rate: `vrcmd --set-settings-float steam.app.3173477041.preferredRefreshRate 90` (SteamVR runs apps without one at 72). In `baseq2/config.cfg`: `vr_msaa 0`, `gl_shadows 0`, `gl1_stencilshadow 0`; dynamic lights and 16x anisotropic filtering stay (backup `config.cfg.bak-72hz-msaa`; undo: restore it and set the rate back to 72).
+- Why those two: no thread is busy (main thread ~20% of a core, Mesa's driver thread ~30%); the frame is serialized (draws, then the GPU finishes both eyes, then the next frame), and the GPU part was ~10.8 ms of the 11.1 ms budget. Measured at 90 Hz on `base1`, SteamVR per-app stats:
+
+  | Settings | CPU | GPU | Reprojected |
+  |---|---|---|---|
+  | MSAA 2, shadows on (the 72 Hz setup) | 12.5 ms | 10.8 ms | 62% |
+  | MSAA 0, aniso 4 | 11.1 ms | 8.5 ms | 22% |
+  | MSAA 2, aniso 4, dynamic lights and shadows off | 13.0 ms | 11.4 ms | 40% |
+  | MSAA 0, aniso 4, shadows off | 10.9 ms | 7.3 ms | 6% |
+  | **MSAA 0, aniso 16, shadows off (chosen)** | 11.0 ms | 7.4 ms | 8% |
+  | MSAA 0, aniso 4, dynamic lights and shadows off | 10.9 ms | 8.1 ms | 4% |
+
+  Mesa's `mesa_glthread=false` / `GALLIUM_THREAD=0` changed nothing. At 72 Hz the CPU figure stretches to the frame time, so benchmark at the target rate. 144 Hz would need the renderer reworked (the GL3 renderer is "incomplete in the VR tree", or frames pipelined instead of serialized).
 - Weapon-wheel icons are blank (no Pillow on the Frame).
 - A black screen on launch means VR setup failed; check `q2vr-last.log` for `VR: incomplete multisample framebuffer` and the supersampling/MSAA values in `baseq2/config.cfg`.
 
