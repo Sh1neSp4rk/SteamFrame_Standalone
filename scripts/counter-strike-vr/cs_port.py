@@ -355,6 +355,32 @@ patch("engine/wscript", [
      "\t\t\tlibpath=(['../3rdparty/openxr/lib/android/arm64-v8a'] if bld.env.DEST_OS == 'android' else ['/opt/steamvr/bin/linuxarm64'])\n"),
 ])
 
+
+# ---------------------------------------------------------------- cl_view.c: no world behind in-game menus (2026-12-04)
+# Team select, buy and other cursor menus switch host_vr.c to VR_MODE_MONO_SCREEN and draw the world onto the flat menu
+# canvas. Under SteamOS 20261201's Mesa (27.0.0-devel git-4e819fcaa2) that world draw segfaults zink (null+0x10 in
+# libgallium, reached from GL_Bind in R_RenderBrushPoly) within ~10 frames. Keep the canvas and its laser pointer, but
+# clear it to black instead of drawing the world; the HUD (which draws the menu text) still runs after this.
+patch("engine/client/cl_view.c", [
+    ("\t\treturn; // still loading\n\n\tV_CalcViewRect ();\t// compute viewport rectangle\n",
+     "\t\treturn; // still loading\n\n"
+     "#ifndef ANDROID\n"
+     "\tif( Cvar_VariableValue( \"vr_gamemode\" ) < 0.5f ) // Steam Frame: menu canvas, skip the world (zink crash)\n"
+     "\t{\n\t\tref.dllFuncs.R_ClearScreen();\n\t\treturn;\n\t}\n"
+     "#endif\n"
+     "\n\tV_CalcViewRect ();\t// compute viewport rectangle\n"),
+])
+
+# ---------------------------------------------------------------- xash3d_mathlib.h: glibc 2.43 (SteamOS 20261201) declares a
+# C23 rsqrt() in math.h and tgmath.h turns it into a type-generic macro, so Xash's own float rsqrt no longer compiles.
+# It is only used inside xash3d_mathlib.c: give it a private name.
+patch("public/xash3d_mathlib.h", [
+    ("#if HAVE_TGMATH_H\n#include <tgmath.h>\n#endif\n",
+     "#if HAVE_TGMATH_H\n#include <tgmath.h>\n#endif\n"
+     "#ifndef ANDROID // Steam Frame: glibc 2.43 has its own rsqrt (macro under tgmath.h)\n"
+     "#undef rsqrt\n#define rsqrt xash_rsqrt\n#endif\n"),
+])
+
 if failed:
     print("FAILED:\n  " + "\n  ".join(failed)); sys.exit(1)
 print("port patches applied")
