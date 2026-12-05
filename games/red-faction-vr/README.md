@@ -84,6 +84,7 @@ Deviations: A is the laser sight and the left stick click is holster; Y, view an
 - Multiplayer aim does not follow the controller; the mod itself calls multiplayer unsupported.
 - The HUD and menus are quads fixed at the recenter anchor: recenter (right stick click) once in, especially if the headset was off at launch.
 - The first Steam launch of the flat game waits on a dialog in the headset; the VR shortcut does not.
+- 2026-12-05, after SteamOS 20261201 (SteamVR 2.19.5): no HUD reported. The mod still submits its HUD quad and the binding still loads; new since October is Valve's FDM foveation layer (`fdm_injection layer found` in `xrclient_RF_120na.txt`). The wrapper now sets `DISABLE_VULKAN_FDM_INJECTION_LAYER=1`. Not yet confirmed in the headset.
 
 ## Undo
 

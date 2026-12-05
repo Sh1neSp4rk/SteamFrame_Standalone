@@ -10,6 +10,8 @@ Every script starts with a comment or docstring saying what it does. Python scri
 |---|---|
 | [steam_shortcuts.py](common/steam_shortcuts.py) | Adds, lists, removes and stops non-Steam shortcuts through the Steam client's CEF debug port (127.0.0.1:8080 on the headset), with the VR flag and a "PC VR ports" collection; `gameid` converts an appid to the id `steam://rungameid/` wants. Adapted from Frame Control (MIT). |
 | [steam_eval.py](common/steam_eval.py) | Runs one JavaScript expression in the Steam client (launch options, compat tools, beta branches, artwork, starting and stopping games). |
+| [vr_sweep.sh](common/vr_sweep.sh) | Launches each given VR shortcut headless, waits for it to connect to SteamVR, records which binding loaded and any input errors, then stops it. Run it after a SteamOS, SteamVR or Proton update. |
+| [kill_app.sh](common/kill_app.sh) | Stops every process of one Steam app id (matched by `SteamAppId` in the environment, so it never kills the calling shell). |
 | [vrsettings_bind.py](common/vrsettings_bind.py) | Selects a SteamVR controller binding for an app by writing `steamvr.vrsettings` (legacy, OpenXR or SteamVR Input). `vrcmd --set-settings-string` does not persist on the Frame. Restart the VR session afterwards. |
 | [vrsettings_bind.ps1](common/vrsettings_bind.ps1) | Windows (streaming PC): the same, writing Steam's own `config\steamvr.vrsettings` with SteamVR closed (`-StopSteamVR` closes it). |
 | [apply_art.py](common/apply_art.py) | Applies `<id>p.png`, `<id>.png`, `<id>_hero.png`, `<id>_logo.png` as a game's library art without restarting Steam. |
