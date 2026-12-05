@@ -185,6 +185,12 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 
 - **Observed:** a port requesting a single-buffered window (q3vr's `SDL_GL_DOUBLEBUFFER 0`) failed with `GLXBadFBConfig`. Request double buffering; the window is only a mirror.
 
+### SteamOS 20261201's zink crashes drawing a world onto a flat menu canvas
+
+- **Observed (Counter-Strike VR):** after the 20261201 update (Mesa 27.0.0-devel git-4e819fcaa2, `libgallium` dated 2026-11-23), the engine crashed within about ten frames whenever a cursor menu was open in a game: a null read at 0x10 inside `libgallium`. With `GALLIUM_THREAD=0` and `mesa_glthread=false` the crash moves onto the game thread, reached from an ordinary `glBindTexture` while drawing world surfaces into the flat menu canvas. The stereo game view, and the canvas with only 2D on it, are fine. No zink or gallium setting avoided it.
+- **Workaround:** don't draw 3D into the canvas: clear it and draw only the 2D menu ([cs_port.py](scripts/counter-strike-vr/cs_port.py)).
+- **Who:** Mesa (zink), or Valve's SteamOS Mesa build.
+
 ### Performance envelope
 
 - The game shares the Adreno 750 with the compositor; budget about 10 ms of GPU per frame at 72 Hz. Quake VR: Unleashed measured about 4.6 ms per megapixel plus 4.5 ms fixed, and no setting other than resolution moved it. The recommended 1728x1728 per eye is beyond heavy fragment shaders; 72 Hz held at about 650x650 per eye for that game.

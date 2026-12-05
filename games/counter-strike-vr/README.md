@@ -1,6 +1,6 @@
 # Counter-Strike VR (Team Beef CSVR)
 
-**Status:** Working. Team Beef's Quest and Pico port built natively for the Frame's ARM64 Linux, talking to SteamVR's OpenXR runtime directly. Controls and the menu cursor confirmed in the headset on 2026-10-23. A memory leak that slowed long sessions was fixed on 2026-11-04.
+**Status:** Working. Team Beef's Quest and Pico port built natively for the Frame's ARM64 Linux, talking to SteamVR's OpenXR runtime directly. Controls and the menu cursor confirmed in the headset on 2026-10-23. A memory leak that slowed long sessions was fixed on 2026-11-04. SteamOS 20261201 made every in-game menu crash the game; fixed on 2026-12-04 (menus now show over black instead of over the map).
 
 | | |
 |---|---|
@@ -23,6 +23,7 @@ Counter-Strike 1.6 on the open-source Xash3D FWGS engine with OpenXR, motion-con
 - **The Frame has inputs the Touch profile lacks.** The game's OpenXR actions follow the Touch controller, which has no bumpers, view button or d-pad. And SteamVR drops a whole custom binding file that names an action missing from the app's suggested bindings: `Loading 0 bindings`, no input, no menu pointer.
 - **A leak inside SteamVR, set off by the engine's stale GL errors.** The renderer leaves `GL_INVALID_OPERATION` in the GL error queue every frame under zink. SteamVR's GL path takes it for its own failure and abandons part of its set-up (`SXR_GL_CHECK: error:0x502 ... glGenTextures` in `xrclient_xash3d.txt`). From then on it leaks Vulkan command buffers in every `xrBeginFrame` and `xrEndFrame`, about 11 MB/s. A 15-minute session reached 11 GB counting swap, and performance fell steadily.
 - **No text keyboard inside OpenXR on the Frame.** The multiplayer menu's player-name prompt could not be answered (the Quest build uses Android's keyboard).
+- **SteamOS 20261201 (Mesa 27.0.0-devel git-4e819fcaa2, glibc 2.43).** Opening any in-game menu (team select, buy) segfaulted inside zink (`libgallium`, a null read at 0x10) within about ten frames; it looks like a freeze with the last sound looping. A cursor menu switches the engine to its flat menu canvas (`VR_MODE_MONO_SCREEN`) and keeps drawing the world onto it, and that world draw is what crashes: `GL_Bind` from `R_RenderBrushPoly` under `Host_VRClientFrame`. No Mesa setting avoids it (`GALLIUM_THREAD=0`, `mesa_glthread=false`, `ZINK_DEBUG` flushsync, noreorder, nobgc, norp, nopc, noshobj, optimal_keys and gpl, `ZINK_DESCRIPTORS=lazy`, shader cache off). glibc 2.43 also broke the build: its `rsqrt` clashes with Xash's.
 
 ## The fix
 
@@ -32,6 +33,7 @@ Counter-Strike 1.6 on the open-source Xash3D FWGS engine with OpenXR, motion-con
 - **Renderer:** VR loads the desktop `gl` renderer (zink). It swaps the window once per eye, so `SDL_GL_SwapWindow` is skipped (`CSVR_DESKTOP_SWAP=1` brings it back). The Android haptics service is stubbed; controller rumble still works.
 - **Menu panel:** one flat quad of the arc's width at the arc's distance, shown to both eyes.
 - **The crash:** the `CL_FindModelIndex` loop bound.
+- **In-game menus (SteamOS 20261201):** while the flat menu canvas is up in a game (`vr_gamemode` 0), `V_RenderView` clears the canvas to black and skips the world. The HUD still draws the menu and the laser pointer still works. Xash's `rsqrt` is renamed `xash_rsqrt` so it no longer clashes with glibc 2.43's.
 - **The leak:** `VR_ClearGLErrors()` empties the GL error queue before `xrBeginFrame`, `xrEndFrame` and each swapchain acquire and release. Memory now holds at about 100 MB.
 - **Frame inputs:** new boolean actions `bumper_left`, `bumper_right`, `view_button` and `dpad_up/down/left/right` on spare `ovrButton` bits, with `vr_button_bumper_left/right`, `vr_button_view` and `vr_button_dpad_*` console variables; grips press at 80%. Every new action also gets a Touch suggestion, because SteamVR only learns actions from the game's suggestions.
 
@@ -99,6 +101,7 @@ Tap the d-pad: the Frame repeats a held d-pad (see [KNOWN-ISSUES.md](../../KNOWN
 - After adding OpenXR actions to the engine, SteamVR's default binding must be regenerated before the Frame binding is locked over it; `cs_rebind.sh` does the two passes.
 - On 2026-11-03 the controls went dead with nothing changed on our side (`Loading 0 bindings`); `cs_rebind.sh nobuild` restored them.
 - The player name comes from a file or the Steam persona name; there is no in-headset keyboard.
+- 2026-12-04: the in-game menu crash fix was tested headless (team menu held 25 s on de_dust2 and de_piranesi; team picked, buy menu opened, closed and the round played on, 144 Hz, no crash). Not yet checked in the headset. Previous engine: `~/PCVR/CSVR/backup-2026-12-04/libxash.so` (the rebuild also refreshed `xash3d`, `libref_gl.so`, `libmenu.so` and `filesystem_stdio.so` from the same source).
 
 ## Undo
 
