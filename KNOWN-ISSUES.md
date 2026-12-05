@@ -207,6 +207,11 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Observed:** a sideloaded x86-64 OpenXR game runs flat: `Failed to load OpenXR 1 runtime for x86_64-linux-gnu from /opt/steamvr/steamxr_linux64.json: Unable to open "/opt"`. `XR_RUNTIME_JSON` and a symlinked `active_runtime.x86_64.json` did not help.
 - **Who:** Valve (pressure-vessel / SteamVR runtime import).
 
+### A Proton update rebuilds every prefix on the next launch, which looks like a hang
+
+- **Observed (Proton Experimental ARM64, 11.0-20261203b):** the first launch of each GZDoom VR shortcut after the update spent over 30 seconds updating its prefix under FEX before SteamVR saw the game; Heretic VR was stopped at 33 s as hung. The next launch reached SteamVR in 20 s. Half-Life 2: VR Mod took 150 s on its first launch after the SteamOS 20261201 update.
+- **Workaround:** after a Proton update, launch each Proton title once and wait it out, or run `scripts/common/vr_sweep.sh` over every VR entry. Who: expected Proton behaviour; the cost is FEX.
+
 ### `SetSkyboxOverride` with OpenGL textures asserts in the ARM64 vrclient bridge
 
 - **Observed:** `fixme:vrclient:set_skybox_override_init Conversion for type 1 is not supported.` followed by `err:msvcrt:_wassert (L"!status",L"../src-vrclient/vrcompositor_manual.c",2264)` and the game dies. Type 1 is `TextureType_OpenGL`. Proton 11.0 (ARM64) asserts; Proton Experimental (ARM64) accepts the call. Ordinary OpenGL eye submits work in both. Seen in Doom 3 BFG VR (Windows build) and Half-Life: VR Mod. The same call also crashed the native ARM64 vrclient, so Doom 3 BFG VR's native build skips it.
@@ -338,4 +343,5 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - Linux truncates process names to 15 characters (`RealRTCW.aarch6`); use `pkill -f` with the full name.
 - The headset has no Python Pillow, which several ports' setup scripts want for menu art and weapon-wheel icons; the games work without it.
 - Quest ports assume Android: an EGL/OpenGL ES session, an Android start-up hook that creates the OpenXR instance, a mobile renderer forced in VR, haptics through an Android service, files under `/sdcard`. Each needs a desktop equivalent (CSVR's port script is the template). Out-of-bounds reads that were harmless on Android can crash here (CSVR's model lookup).
+- A SteamOS update can replace a shared library with a new soname, and a native build linked against the old one stops starting: SteamOS 20261201 swapped `libFLAC.so.12` for `libFLAC.so.14` and Quake VR: Unleashed died at load. Rebuild from the same build directory. After each update, `ldd <binary> | grep 'not found'` over every native build finds these before a launch does.
 - `gitlab.xiph.org` has answered 502 for days; the libogg, opusfile and vorbis submodules are available at the same commits from the `github.com/xiph` mirrors.
