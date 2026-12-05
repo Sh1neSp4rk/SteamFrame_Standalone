@@ -1,13 +1,13 @@
 # Selaco VR
 
-**Status:** Working — native ARM64 OpenVR build, confirmed in the headset with the standard controller layout on 2026-10-22.
+**Status:** Removed. The native ARM64 OpenVR build worked (confirmed in the headset 2026-10-22), and on 2026-11-29 it got 3D weapons, a usable HUD and the missing actions. But the same evening Selaco itself aborted three times and hard-crashed once, so it was judged not worth keeping and removed from the headset on 2026-11-29. Everything below is kept so it can be picked back up; [Picking it back up](#picking-it-back-up) has the state it was in.
 
 | | |
 |---|---|
 | Upstream | SelacoVR by emawind84, https://github.com/emawind84/SelacoVR (commit 6e8f7e0, "selacovr2.0"), GZDoom/QuestZDoom-based, OpenVR + OpenGL, GPL-3. Plus ZMusic 1.1.12 and the OpenVR SDK |
 | Game data | Selaco (Steam 1592280) on its `v0.89-bf` beta branch. `Selaco.ipk3` is hard-linked into the game folder. The mod is built for that version; the public branch is newer |
 | Route | Native ARM64 build (OpenVR, OpenGL via zink). No container, FEX or Proton |
-| Steam entry | Non-Steam shortcut "Selaco VR" 3063768737, native (no compat tool), VR flag, red "SELACO VR" art. Runs `~/PCVR/SelacoVR/game/selacovr-run.sh` |
+| Steam entry | Non-Steam shortcut "Selaco VR" 3063768737, native (no compat tool), VR flag, red "SELACO VR" art. Runs `~/PCVR/SelacoVR/game/selacovr-run.sh`. Removed 2026-11-29 |
 | Set up | 2026-10-22 |
 
 ## What it is
@@ -79,7 +79,7 @@ ssh frame "bash ~/PCVR/SelacoVR/selaco_cycle.sh"
 ./Selaco +logfile selaco.log +vid_preferbackend 0 +vid_vsync false +vr_mode 10 +vid_fullscreen 0 +vid_defwidth 1400 +vid_defheight 1400 "$@"
 ```
 
-The OpenGL backend, `vr_mode 10` (OpenVR), a 1400x1400 mirror window, and `+exec frame.cfg`. The game folder holds the `Selaco` binary, `qzdoom.pk3`, `lights.pk3`, `brightmaps.pk3`, soundfonts, `fm_banks`, `libzmusic.so`, `libopenvr_api.so` (the port dlopens `$PROGDIR/libopenvr_api.so`), `Selaco.ipk3` (hard link of the `v0.89-bf` ipk3), and `mods/` with `selaco-vr.pk3` and the laser sight, which autoload. Config is `~/.config/selaco-ea/selaco-ea.ini`.
+The OpenGL backend, `vr_mode 10` (OpenVR), a 1400x1400 mirror window, and `+exec frame.cfg`. The game folder holds the `Selaco` binary, `qzdoom.pk3`, `lights.pk3`, `brightmaps.pk3`, soundfonts, `fm_banks`, `libzmusic.so`, `libopenvr_api.so` (the port dlopens `$PROGDIR/libopenvr_api.so`), `Selaco.ipk3` (hard link of the `v0.89-bf` ipk3), and `mods/` with `selaco-vr.pk3` and the laser sight. **Nothing in `mods/` autoloads**: the log on 2026-11-29 showed only `qzdoom.pk3` and `Selaco.ipk3`, so those two had never been loaded. Anything in `mods/` needs `-file` on the command line. Config is `~/.config/selaco-ea/selaco-ea.ini`.
 
 Check it worked:
 
@@ -128,19 +128,121 @@ Deviations from the standard:
 - Right Y and left d-pad right are unbound: legacy input has eight ids per hand and the Frame has nine inputs.
 - Menus work from the right stick plus A and B in VR. Selaco's UI is mouse-styled, so theater mode also works with the pointer.
 
+## Picking it back up
+
+This is the state on 2026-11-29, just before removal. The whole working setup was archived off the headset before deletion. That covers the built binary, `selacovr-run.sh`, `frame.cfg`, the binding, the pk3s, the ini with its saves, the library art, the SteamVR per-app block and the crash logs. It does not include `Selaco.ipk3`, the source, the build tree or the OpenVR SDK, which come back from Steam and the build scripts above.
+
+### Refresh rate and performance
+
+Measured with `fps_measure.sh` in SE_01b:
+
+| Setting | CPU / GPU frame | Reprojected |
+|---|---|---|
+| 144 Hz (its old per-app rate) | 22.9 / 24.9 ms | ~84% (about 40 fps) |
+| 144 Hz with the GL-flush shim | 22.0 / 23.6 ms | |
+| 72 Hz | 23.2 / 17.9 ms | 43% (about 41 fps) |
+| 72 Hz, every detail cvar at its lowest | 23.2 / 17.8 ms | 43% |
+
+The game is CPU-bound. Lowering detail changed nothing and was not kept. The detail settings tried were `g_GameDetail 0`, `lightingquality 0`, particles, smoke and water off, sprite shadows off, `r_trashLOD 400`, `r_maxparticles 1000` and `cl_maxdecals 100`. The per-app rate was set to 72 Hz (`preferredRefreshRate` under `steam.app.3063768737`), and Mike found it fine.
+
+### 3D weapons
+
+SelacoVR draws Selaco's 2D weapon sprites. 3D models come from **RS_ModelSwapper**, published on ModDB as "Universal VR Weapons". ModDB lists it as out of date, and its GitHub repo is gone. The file is `RS_ModelSwapper.zip`, 57,118,594 bytes, MD5 `a49516000e915454391374e6901c2921`. Load two of its pk3s, in this order:
+
+- `ModelSwapper-QUEST.pk3` (30,450,859 bytes, MD5 `344d54b51cf9f85e9046802c97c246c7`)
+- `ModelSwapper-Selaco-Patch.pk3` (175,679 bytes, MD5 `2961b9170d64a8527f2209dcb0388827`)
+
+By default the mod picks a model for each weapon class by hashing across all its models, so a Warhammer 40k bolter turned up. The Selaco models are pick 0 in each family. Pin them in the `[Selaco.LocalServerInfo.Mod]` section of `selaco-ea.ini`:
+
+```ini
+rs_fm_picks=RoaringCricket:pistol:0:0;Rifle:rifle:0:0;Shot_Gun:shotgun:0:0;SMG:smg:0:0;DMR:sniper:0:0;NAILGUN:chaingun:0:0;Rail_Gun:railgun:0:0;PLASMARIFLE:plasma:0:0;GrenadeLauncher:launcher:0:0;
+```
+
+The mod's in-game menu is under Options > Mod Options > "Weapon Model Swap Program". The mod draws no HUD of its own.
+
+### HUD
+
+The box floating in front of you is Selaco's own HUD, drawn on SelacoVR's HUD panel. The stock values (`vr_hud_scale 0.25`, `vr_hud_distance 1`, `vr_hud_rotate 10`, `vr_hud_fixed_pitch true`) give a small frame pinned to the horizon. Mike settled on:
+
+```
++vr_hud_scale 0.52 +vr_hud_rotate 6 +vr_hud_fixed_pitch false
+```
+
+With these settings the panel also follows the head up and down. Health and ammo sit in its bottom corners. 0.52 is the largest scale that keeps both corners readable through the Frame's lenses; 1.0, 0.8, 0.75 and 0.6 all hid them. With `fixed_pitch false`, a **positive** `vr_hud_rotate` raises the panel and a negative one lowers it. There is no vertical-only scale. The "EARLY ACCESS BUILD" text at the top edge doesn't come from any script, so it was left alone.
+
+### Right grip as a shift key
+
+`vr_secondary_button_mappings true` turns the dominant (right) grip into a shift key. In `joy_mode 1` the keys sent while it is held are fixed in `gl_openvr.cpp`:
+
+- Right hand: grip+A sends `LThumb`, grip+B `Backspace`, grip+stick click `Tab`, grip+trigger `LTrigger`.
+- Left hand: grip+d-pad left sends `PgDn`, grip+view `PgUp`, grip+stick click `Home`, grip+trigger `LAlt`.
+
+Bound in `frame.cfg`:
+
+| Hold right grip + | Key | Action |
+|---|---|---|
+| Right trigger (hold) | LTrigger | `weaponWheel` (pick with the right stick, release to select) |
+| A | LThumb | `meleeButton` |
+| B | Backspace | `+DashMode` (dash) |
+| Right stick click | Tab | `togglemap` (Selaco's own default) |
+
+The wheel went on the trigger because A and the right stick both need the right thumb. This layout has two costs:
+
+- The right grip on its own no longer sends anything. It used to be `+usereload`, but A and B still do use and reload.
+- While the grip is held, the engine also blocks the left-hand keys (sprint, crouch, meds, codex) and the right-stick weapon scroll.
+
+Dash was confirmed: the game log shows it firing. Melee, the map on grip+stick click and the wheel on the trigger were not confirmed. Still unassigned: objectives, next/previous ability, last weapon and place marker. The free left-hand shifted keys above can take them.
+
+### Selaco's own script errors, and the fix pk3
+
+Selaco is Early Access, and its ZScript aborted the VM three times in VR:
+
+1. **Death:** `SelacoEnemy.isTargetVisible` (`ACTORS/AI/AI_Controllers/TargetTracker.zsc`) calls `checkSight(target)` without checking for null. After the player died, a soldier still in its Missile state had no target.
+2. **Weapon wheel:** `HUD.Tick` (`zscripts/UI/hud/hud.zs`) casts `readyWeapon` to `SelacoWeapon` and reads `Ammo1` from the result. Partway through a wheel switch, that result was null: either no weapon was held, or it wasn't a SelacoWeapon. The log never said which.
+3. **Death again:** "Targeted PATH NODE! None" from `BattleSquad.playerSeen`. That check only runs when `developer` is above 1, and the ini had `developer=3` left over from an old debugging session. Above 1, Selaco turns internal checks into fatal aborts, so `frame.cfg` must set `developer 0`.
+
+[selaco_fix_pk3.py](../../scripts/selaco-vr/selaco_fix_pk3.py) builds `SelacoFix-TargetNull.pk3` from `Selaco.ipk3`. The pk3 holds Selaco's copies of the two scripts above, each with a null check added. When the HUD check skips a weapon, it writes `Steam Frame fix: HUD skipped readyWeapon <class>` to `selaco.log`. Because the pk3 loads after the ipk3, its copies replace the originals. The death fix was confirmed in the headset. The HUD fix compiled but was not re-tested before removal. Rebuild the pk3 whenever Selaco updates, or the old copies hide the new scripts.
+
+There was also one hard crash (signal 11; the binary is stripped, so there are no symbols). It happened on the first tick after loading a quicksave made with the weapons mod. The same save loaded fine on the next launch.
+
+### The launch line it ended with
+
+```bash
+exec ./Selaco +logfile selaco.log +vid_preferbackend 0 +vid_vsync false +vr_mode 10 +vid_fullscreen 0 \
+  +vid_defwidth 1400 +vid_defheight 1400 +exec frame.cfg \
+  -file mods/ModelSwapper-QUEST.pk3 mods/ModelSwapper-Selaco-Patch.pk3 mods/SelacoFix-TargetNull.pk3 \
+  +vr_hud_scale 0.52 +vr_hud_rotate 6 +vr_hud_fixed_pitch false "$@"
+```
+
+`frame.cfg` changes from what `selaco_binding.py` writes:
+
+- added `developer 0`
+- `vr_secondary_button_mappings` set to true
+- `bind LTrigger "+usereload"` replaced by `bind LTrigger "weaponWheel"`, `bind LThumb "meleeButton"` and `bind Backspace "+DashMode"`
+
+### What to try next time
+
+- Test the weapon wheel on grip+trigger. If it still aborts, the HUD check's log line names the weapon class.
+- Watch for the quicksave crash. If it repeats, load the same save without the weapons mod to see whether the mod causes it.
+- A newer Selaco or SelacoVR build may have fixed the script errors. The mod is built for `v0.89-bf`.
+
 ## Status and known issues
 
-- Working in the headset with the layout above.
+- Removed from the headset on 2026-11-29 (see [Picking it back up](#picking-it-back-up)). Worked in the headset with the layout above.
 - The ipk3 is pinned to `v0.89-bf`. Steam's public Selaco was switched back to its default branch afterwards, so the hard link is what keeps the old data.
 - Right Y and left d-pad right cannot be bound through legacy input.
 - Graphics are pinned to the Deck "Quality" preset by `frame.cfg`; the first-run "Performance" prompt would otherwise turn voxel characters into sprites.
 - Markers in `~/PCVR/SelacoVR/`: `dev.test` (button-mask log, stick click = screenshot), `gdb.test` (next launch under gdb), `env.test` (sourced by the launcher).
 
-## Undo
+## Undo (done on 2026-11-29)
 
 ```bash
 ssh frame "python3 ~/PCVR/bin/steam_shortcuts.py remove 3063768737; rm -rf ~/PCVR/SelacoVR ~/.config/selaco-ea"
-# and remove the steam.app.3063768737 section from ~/.config/openvr/config/steamvr.vrsettings
+# Stop the session (systemctl --user stop gamescope-session.target steamvr.service) and wait until no SteamVR
+# process is left, then remove the steam.app.3063768737 section from ~/.config/openvr/config/steamvr.vrsettings.
+# SteamVR rewrites the file on shutdown, so an edit made while any part of it is still running comes back.
+# The removal also deleted Selaco itself (steamapps/common/Selaco, appmanifest_1592280.acf), the shortcut's
+# compatdata/shadercache and grid art, ~/PCVR/art/selaco and ~/.local/share/applications/Selaco.desktop.
 ```
 
 ## Files in this repo
@@ -150,12 +252,14 @@ ssh frame "python3 ~/PCVR/bin/steam_shortcuts.py remove 3063768737; rm -rf ~/PCV
 - [zmusic_build.sh](../../scripts/selaco-vr/zmusic_build.sh): builds ZMusic 1.1.12 for ARM64 into `~/PCVR/SelacoVR/zmusic/install`.
 - [selaco_native_setup.sh](../../scripts/selaco-vr/selaco_native_setup.sh): assembles the game folder from the build and writes `selacovr-run.sh`.
 - [selaco_binding.py](../../scripts/selaco-vr/selaco_binding.py): writes the legacy-input binding `selaco_frame_binding.json` and `frame.cfg`.
+- [selaco_fix_pk3.py](../../scripts/selaco-vr/selaco_fix_pk3.py): builds `SelacoFix-TargetNull.pk3`, the two null guards for Selaco's own ZScript.
 
 ## Credits
 
 - SelacoVR by emawind84 (QuestZDoom and GZDoom lineage), GPL-3. The patches in `selaco_port.py` modify that code and keep its upstream license.
 - Selaco itself (game data from Steam app 1592280, not included).
 - ZMusic (the GZDoom music library) and the OpenVR SDK.
+- RS_ModelSwapper ("Universal VR Weapons") for the 3D weapon models (not included).
 - Valve for OpenVR, SteamVR and the Steam Frame.
 
 This repo holds only patches, scripts and configuration. It contains no game data, no mod binaries and no game binaries. Patched upstream code keeps its upstream license (GPL-3 for SelacoVR).
