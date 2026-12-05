@@ -110,8 +110,8 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 | [cs_build_engine.sh](counter-strike-vr/cs_build_engine.sh), [cs_build_game.sh](counter-strike-vr/cs_build_game.sh) | waf build of the engine; CMake/Ninja build of the client, menu, ReGameDLL and YaPB. |
 | [cs_subfix.sh](counter-strike-vr/cs_subfix.sh), [cs_sub2.sh](counter-strike-vr/cs_sub2.sh), [cs_xiph.sh](counter-strike-vr/cs_xiph.sh) | Fetch the nested submodules at their pinned commits; the Xiph libraries from the GitHub mirrors. |
 | [cs_setup.sh](counter-strike-vr/cs_setup.sh) | Hard-links Steam's Counter-Strike into the game folder, copies CSVR's VR assets over the links, adds the shortcut. |
-| [cs_controls.py](counter-strike-vr/cs_controls.py), [cs_name.py](counter-strike-vr/cs_name.py) | The Frame binding over the read-only Touch default plus `frame_controls.cfg`; the player name file. |
-| [cs_rebind.sh](counter-strike-vr/cs_rebind.sh), [cs_launch.sh](counter-strike-vr/cs_launch.sh), [cs_state.sh](counter-strike-vr/cs_state.sh) | Regenerate and lock the binding after engine changes; launch with a log summary; status. |
+| [cs_controls.py](counter-strike-vr/cs_controls.py), [cs_name.py](counter-strike-vr/cs_name.py) | The Frame binding, selected per app with `vrcmd`, plus `frame_controls.cfg`; the player name file. |
+| [cs_rebind.sh](counter-strike-vr/cs_rebind.sh), [cs_launch.sh](counter-strike-vr/cs_launch.sh), [cs_state.sh](counter-strike-vr/cs_state.sh) | Regenerate the default and select the binding after engine changes; launch with a log summary; status. |
 
 ### jedi-knight-vr ([games/jedi-knight-vr](../games/jedi-knight-vr/))
 
@@ -120,7 +120,7 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 | [jk_port.py](jedi-knight-vr/jk_port.py) | **GPL.** Idempotent patches for JKXRL: SteamVR's loader, opaque menu quad, multi-draw indirect off, resolution scale, the Frame actions and the client's layout translation. |
 | [jk_clone.sh](jedi-knight-vr/jk_clone.sh), [jk_sdl3.sh](jedi-knight-vr/jk_sdl3.sh), [jk_build.sh](jedi-knight-vr/jk_build.sh) | Shallow clones, SDL 3 into a private prefix, the CMake/Ninja build of both games. |
 | [jk_setup.sh](jedi-knight-vr/jk_setup.sh) | The two game folders with hard-linked Steam pk3s, `run.sh` with the per-game tiling default, both shortcuts. |
-| [jk_controls.py](jedi-knight-vr/jk_controls.py), [jk_rebind.sh](jedi-knight-vr/jk_rebind.sh) | The Frame bindings over both apps' read-only Touch defaults; regenerate and lock after engine changes. |
+| [jk_controls.py](jedi-knight-vr/jk_controls.py), [jk_rebind.sh](jedi-knight-vr/jk_rebind.sh) | The Frame bindings for both apps, selected per app with `vrcmd`; regenerate and select after engine changes. |
 | [jk_launch.sh](jedi-knight-vr/jk_launch.sh), [jk_trial.sh](jedi-knight-vr/jk_trial.sh), [jk_sweep.sh](jedi-knight-vr/jk_sweep.sh), [jk_bisect.sh](jedi-knight-vr/jk_bisect.sh), [jk_heavy.sh](jedi-knight-vr/jk_heavy.sh), [jk_heavy2.sh](jedi-knight-vr/jk_heavy2.sh), [jk_heavy3.sh](jedi-knight-vr/jk_heavy3.sh) | Launch with a log summary; timed runs, resolution sweep, feature bisect and heavy-scene comparisons from the renderer's GPU timing (headset worn). |
 
 ### avp-vr ([games/avp-vr](../games/avp-vr/))
@@ -182,7 +182,7 @@ The proxy `openvr_api.dll` and the hudbridge helper are in [tools/far-cry-ovrshi
 | [ur_setup.sh](unreal-revived-vr/ur_setup.sh) | Downloads and verifies the installer, adds the shortcut with its own Proton prefix, mirrors Steam's Unreal Gold at `C:\Unreal` for the installer. |
 | [urvr-shortcut.sh](unreal-revived-vr/urvr-shortcut.sh) | Shortcut wrapper: own prefix, `d3dcompiler_47` override, deletes `Running.ini`, `mode` hooks for running other commands in the prefix. |
 | [ur_launch.sh](unreal-revived-vr/ur_launch.sh) | First run points the shortcut at the exe and copies the x86-64 VC++ runtime; launches with a game, xrclient, vrserver and Proton log summary. |
-| [ur_controls.py](unreal-revived-vr/ur_controls.py), [ur_frame_binding.json](unreal-revived-vr/ur_frame_binding.json) | The Frame binding written over the auto-generated Touch default (read-only), the `User.ini` binds and `VRAimMode=1`. |
+| [ur_controls.py](unreal-revived-vr/ur_controls.py), [ur_frame_binding.json](unreal-revived-vr/ur_frame_binding.json) | The Frame binding, selected per app with `vrcmd`, the `User.ini` binds and `VRAimMode=1`. |
 
 ### red-faction-vr ([games/red-faction-vr](../games/red-faction-vr/))
 

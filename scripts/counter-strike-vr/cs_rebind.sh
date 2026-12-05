@@ -1,7 +1,7 @@
 #!/bin/bash
 # After engine changes that add OpenXR actions: let SteamVR regenerate the app's default binding (so it knows every
-# action), then lock the Frame binding over it and start the game for play. "nobuild" skips the engine build, for
-# controls that went dead with no engine change (SteamVR logs "Loading 0 bindings").
+# action), then select the Frame binding per app (cs_controls.py) and start the game for play. "nobuild" skips the
+# engine build. (Before SteamOS 20261201 this locked the binding over the default; see KNOWN-ISSUES.)
 F=~/.config/openvr/config/openxr/steam.app.3307658986_oculus_touch_0_binding.json
 L=~/.local/share/Steam/logs/vrserver.txt
 pkill -9 -f '[x]ash3d -game cstrike'; sleep 2
@@ -22,6 +22,6 @@ python3 ~/PCVR/CSVR/cs_controls.py
 echo "== pass 2: Frame binding"
 t0=$(date '+%H:%M:%S')
 bash ~/PCVR/CSVR/cs_launch.sh 20 keep > /dev/null 2>&1
-grep -a -E 'Unable to write|Loading [0-9]+ bindings|attempting to load default|Successfully loaded binding' $L | tail -4 | cut -c1-200
+grep -a -E 'Loading [0-9]+ bindings|attempting to load current setting|Successfully loaded binding' $L | tail -4 | cut -c1-200
 grep -a -E 'Sh1ne|frame_controls|frame_name' ~/PCVR/CSVR/game/csvr-last.log | head -3
 pgrep -f '[x]ash3d -game' >/dev/null && echo "game running"

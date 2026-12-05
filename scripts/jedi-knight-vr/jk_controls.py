@@ -3,13 +3,22 @@
 
 Every Frame input goes to its own OpenXR action (the engine port adds frame_bumper, frame_dpad_*, frame_view,
 frame_x, frame_y); the client then rebuilds JKXR's Touch-style controls from them (cl_main.cpp CL_FrameLayoutTranslate,
-vr_frame_layout 1). Written OVER SteamVR's read-only auto-generated Touch default, so SteamVR loads it on the next app
-start without a SteamVR restart. SteamVR must already know every action named here: after engine changes that add
-actions, run jk_rebind.sh (delete default, start once, then this)."""
-import json, os, shutil, stat, sys
+vr_frame_layout 1). Written to ~/PCVR/JKXR/<jka|jko>/jkxr_frame_binding.json and selected per app with vrcmd
+(frame_controller_CurrentURL_openxr and the _250820_ key); SteamVR loads it at the next app start ("attempting to load
+current setting config"), no SteamVR restart. SteamVR must already know every action named here: after engine changes
+that add actions, run jk_rebind.sh (fresh default, start once, then this).
+(Until 2026-12 the binding was written over SteamVR's generated Touch default and locked read-only; the SteamVR in
+SteamOS 20261201 no longer loads a file it failed to write, which left both games with no controls.)"""
+import json, os, subprocess, sys
 
 APPS = {"jka": "steam.app.2265637930", "jko": "steam.app.2719912217"}
 CFG = os.path.expanduser("~/.config/openvr/config/openxr")
+VRCMD = "/opt/steamvr/bin/linuxarm64/vrcmd"
+
+def select_binding(app, path):
+    """Per-app Frame binding selection; vrserver persists it to steamvr.vrsettings and applies it at the next start."""
+    for key in ("frame_controller_CurrentURL_openxr", "frame_controller_250820_CurrentURL_openxr"):
+        subprocess.run([VRCMD, "--set-settings-string", f"{app}.{key}", "file://" + path], check=True, capture_output=True)
 SET = "/actions/jkxr_gameplay"
 A = SET + "/in/"
 L, R = "/user/hand/left/input/", "/user/hand/right/input/"
@@ -56,19 +65,17 @@ binding = {
 
 for key in (sys.argv[1:] or APPS):
     app = APPS[key]
-    target = os.path.join(CFG, app + "_oculus_touch_0_binding.json")
-    if os.path.exists(target):
-        if not os.path.exists(target + ".orig"):
-            shutil.copy(target, target + ".orig")
-        known = json.load(open(target))
+    generated = os.path.join(CFG, app + "_oculus_touch_0_binding.json")
+    if os.path.exists(generated):
+        known = json.load(open(generated))
         names = {v["output"].rsplit("/", 1)[1] for b in known["bindings"].values()
                  for s in b.get("sources", []) for v in s["inputs"].values()}
         mine = {v["output"].rsplit("/", 1)[1] for s in sources for v in s["inputs"].values()}
         missing = sorted(mine - names)
         if missing and known.get("controller_type") != "frame_controller":
             print(f"{key}: SteamVR's default lacks {missing}; run jk_rebind.sh"); continue
-        os.chmod(target, 0o644)
-    json.dump(binding, open(target, "w"), indent=2)
-    os.chmod(target, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-    json.dump(binding, open(os.path.expanduser(f"~/PCVR/JKXR/{key}/jkxr_frame_binding.json"), "w"), indent=2)
-    print(f"{key}: {target} (read-only)")
+        os.chmod(generated, 0o644)  # SteamVR manages its own default again (older versions of this script locked it)
+    out = os.path.expanduser(f"~/PCVR/JKXR/{key}/jkxr_frame_binding.json")
+    json.dump(binding, open(out, "w"), indent=2)
+    select_binding(app, out)
+    print(f"{key}: {out} selected for {app}")

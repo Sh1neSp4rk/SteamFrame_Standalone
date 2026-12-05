@@ -32,7 +32,7 @@ Team Beef's JKXR puts both Jedi Knight games in VR with motion-tracked sabers, F
 - **Per-game tiling mode:** `TU_DEBUG=sysmem` (render straight to memory) brought Outcast's heavy scene from 48 ms to 11 ms (max 98 to 22) but slows Academy's `t1_sour` from 5 to 12 ms, so each game's `run.sh` sets `JKXR_SYSMEM=1` for Outcast and `0` for Academy.
 - **`JKXR_RES_SCALE`** scales the recommended eye size (1728x1728). Resolution was not the cost; it stays at 1.0.
 - **Not the problem:** compute skinning off (worse with sysmem), `r_lodbias`, effects, vegetation, fog and anisotropy off, resolution 0.65 to 0.8 all changed little or nothing. Every measurement was taken with the headset worn, from the renderer's own `r_vulkanTiming` output.
-- **Controls:** the renderer gains OpenXR actions `frame_bumper`, `frame_dpad_*`, `frame_view`, `frame_x` and `frame_y`, each with a Touch suggestion so SteamVR knows them (the simple profile is no longer suggested, keeping the input context at one profile; `JKXR_SIMPLE_PROFILE=1` brings it back), reported on spare button bits. The client's `CL_FrameLayoutTranslate` (`cl_main.cpp`, `vr_frame_layout 1`, right-handed scheme) rebuilds JKXR's Touch-style state from them, so the Force gestures, saber swings and both wheels keep working. `jk_controls.py` writes the `frame_controller` binding over SteamVR's read-only Touch default for both apps.
+- **Controls:** the renderer gains OpenXR actions `frame_bumper`, `frame_dpad_*`, `frame_view`, `frame_x` and `frame_y`, each with a Touch suggestion so SteamVR knows them (the simple profile is no longer suggested, keeping the input context at one profile; `JKXR_SIMPLE_PROFILE=1` brings it back), reported on spare button bits. The client's `CL_FrameLayoutTranslate` (`cl_main.cpp`, `vr_frame_layout 1`, right-handed scheme) rebuilds JKXR's Touch-style state from them, so the Force gestures, saber swings and both wheels keep working. `jk_controls.py` writes the `frame_controller` binding to `~/PCVR/JKXR/<jka|jko>/jkxr_frame_binding.json` and selects it per app with `vrcmd --set-settings-string ... frame_controller_CurrentURL_openxr` (SteamVR loads it at the next start, no VR restart), for both apps. (Until 2026-12 it was written over SteamVR's generated Touch default and locked read-only; the SteamOS 20261201 SteamVR stopped loading that, and the controls went dead. See KNOWN-ISSUES.)
 
 ## Exact commands
 
@@ -48,7 +48,7 @@ ssh frame "bash ~/PCVR/JKXR/jk_sdl3.sh && bash ~/PCVR/JKXR/jk_build.sh"
 # install into jka/ and jko/, hard-link the Steam pk3s, write run.sh, add both shortcuts
 ssh frame "bash ~/PCVR/JKXR/jk_setup.sh"
 
-# Frame bindings for both apps over the read-only Touch defaults; after engine changes that add actions, jk_rebind.sh
+# Frame bindings for both apps, selected per app (vrcmd); after engine changes that add actions, jk_rebind.sh
 ssh frame "python3 ~/PCVR/JKXR/jk_controls.py"
 ssh frame "bash ~/PCVR/JKXR/jk_rebind.sh"
 
@@ -92,7 +92,7 @@ Tap the d-pad: each d-pad action fires at most once a second, because a held Fra
 
 - Academy smooth; Outcast's heaviest scenes still peak around 22 ms with sysmem rendering.
 - The two driver behaviours (multi-draw indirect, tiled rendering cost per draw) are Turnip findings worth a report; see KNOWN-ISSUES.
-- After adding OpenXR actions, SteamVR's defaults must be regenerated before the Frame bindings are locked over them; `jk_rebind.sh` does both games.
+- After adding OpenXR actions, SteamVR's defaults must be regenerated before the Frame bindings are selected again; `jk_rebind.sh` does both games.
 
 ## Undo
 
@@ -106,7 +106,7 @@ ssh frame "python3 ~/PCVR/bin/steam_shortcuts.py remove 2265637930; python3 ~/PC
 - [jk_port.py](../../scripts/jedi-knight-vr/jk_port.py): the engine, renderer and client patches (GPL-2.0 like JKXRL).
 - [jk_clone.sh](../../scripts/jedi-knight-vr/jk_clone.sh), [jk_sdl3.sh](../../scripts/jedi-knight-vr/jk_sdl3.sh), [jk_build.sh](../../scripts/jedi-knight-vr/jk_build.sh): clone, SDL 3, build.
 - [jk_setup.sh](../../scripts/jedi-knight-vr/jk_setup.sh): the two game folders and shortcuts.
-- [jk_controls.py](../../scripts/jedi-knight-vr/jk_controls.py), [jk_rebind.sh](../../scripts/jedi-knight-vr/jk_rebind.sh): the Frame bindings and the regenerate-and-lock cycle.
+- [jk_controls.py](../../scripts/jedi-knight-vr/jk_controls.py), [jk_rebind.sh](../../scripts/jedi-knight-vr/jk_rebind.sh): the Frame bindings and the regenerate-and-select cycle.
 - [jk_launch.sh](../../scripts/jedi-knight-vr/jk_launch.sh), [jk_trial.sh](../../scripts/jedi-knight-vr/jk_trial.sh), [jk_sweep.sh](../../scripts/jedi-knight-vr/jk_sweep.sh), [jk_bisect.sh](../../scripts/jedi-knight-vr/jk_bisect.sh), [jk_heavy.sh](../../scripts/jedi-knight-vr/jk_heavy.sh), [jk_heavy2.sh](../../scripts/jedi-knight-vr/jk_heavy2.sh), [jk_heavy3.sh](../../scripts/jedi-knight-vr/jk_heavy3.sh): launch and performance tools.
 - [scripts/common/make_portrait.ps1](../../scripts/common/make_portrait.ps1): builds a portrait capsule from Steam's cached hero and header for games that have none.
 
