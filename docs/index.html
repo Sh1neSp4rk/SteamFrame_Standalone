@@ -140,7 +140,7 @@ summary { cursor: pointer; font-weight: 500; }
   <a href="#quakevr" data-guide="quakevr"><span class="dot working"></span>Quake VR: Unleashed</a>
   <a href="#rtcw" data-guide="rtcw"><span class="dot working"></span>Return to Castle Wolfenstein VR</a>
   <a href="#doom3" data-guide="doom3"><span class="dot working"></span>Doom 3 BFG VR</a>
-  <a href="#selaco" data-guide="selaco"><span class="dot working"></span>Selaco VR</a>
+  <a href="#selaco" data-guide="selaco"><span class="dot dead"></span>Selaco VR (removed)</a>
   <a href="#redfaction" data-guide="redfaction"><span class="dot working"></span>Red Faction VR</a>
   <a href="#hollowknight" data-guide="hollowknight"><span class="dot working"></span>Hollow Knight VR</a>
   <a href="#circuitsuperstars" data-guide="circuitsuperstars"><span class="dot working"></span>Circuit Superstars VR</a>
@@ -1599,7 +1599,7 @@ exec stdbuf -oL -eL ./game "$@" &gt; game-last.log 2&gt;&amp;1    # line-buffere
 <tr><td>Quake III VR</td><td>Port defaults; they were judged fine as they are.</td></tr>
 <tr><td>Return to Castle Wolfenstein VR</td><td>Team Beef's RTCWQuest defaults (right grip weapon wheel). Same OpenXR action set family as the Quake ports, so the same kind of binding file converts it; not yet done.</td></tr>
 <tr><td>Quake VR: Unleashed</td><td>Still the mod's Oculus Touch defaults (left trigger off-hand attack, bumpers grab, A jump, B/Y weapon cycling). Not yet converted.</td></tr>
-<tr><td>Selaco VR</td><td>Confirmed in the headset 2026-10-22. Right: trigger primary fire, bumper secondary fire (your request: both fires on the firing hand), A use, B reload, X flashlight, menu pause, stick snap turn 45° / up-down weapons / click recenter, grip (80%) use-or-reload (your request). Left: trigger crouch (as in the Quake games), bumper jump, stick click sprint, grip (80%) two-hand weapon hold, d-pad up/down use gadget / switch gadget, d-pad left meds, view PDA. Quick save/load dropped from the controls (they got in the way; the menu has them). Y and d-pad right unbound (legacy input runs out of ids).</td></tr>
+<tr><td>Selaco VR</td><td>Removed 2026-11-29; its last layout also made the right grip a shift key (grip+trigger weapon wheel, grip+A melee, grip+B dash, grip+stick click map). Confirmed in the headset 2026-10-22. Right: trigger primary fire, bumper secondary fire (your request: both fires on the firing hand), A use, B reload, X flashlight, menu pause, stick snap turn 45° / up-down weapons / click recenter, grip (80%) use-or-reload (your request). Left: trigger crouch (as in the Quake games), bumper jump, stick click sprint, grip (80%) two-hand weapon hold, d-pad up/down use gadget / switch gadget, d-pad left meds, view PDA. Quick save/load dropped from the controls (they got in the way; the menu has them). Y and d-pad right unbound (legacy input runs out of ids).</td></tr>
 <tr><td>Red Faction VR</td><td>On the standard after patching the mod (its actions were hand-scoped; see its page). Right: trigger fire, bumper alt-fire, A laser sight, B reload, X flashlight, menu pause, stick click recenter, grip (80%) the mod's alt-fire modifier. Left: trigger crouch, bumper jump, grip (80%) use/two-hand, stick click holster. Y, view, d-pad free. Confirmed 2026-10-23.</td></tr>
 <tr><td>Hollow Knight VR</td><td>Not the standard: the game's own Xbox layout 1:1 through the mod's virtual pad (A jump, X attack, B cast, Y dream nail, RT dash, LT super dash, RB quick cast, LB quick map, menu pause, view inventory, d-pad move/menus). Left stick click unbound (its action carries the d-pad touch); grips unused. Needs the FrameVR_HK plugin for Start/Back and the d-pad (see its page). Confirmed 2026-10-23.</td></tr>
 <tr><td>Circuit Superstars VR</td><td>Not the standard: the game's own Xbox layout 1:1 through the FrameVR_CS virtual pad (the mod has no motion controls). Bumpers LB/RB, triggers, sticks, d-pad, menu Start (mod: double-tap first-person, hold recenter), view Back; grips unused. Confirmed 2026-10-23.</td></tr>
@@ -2167,7 +2167,7 @@ ssh frame "python3 ~/PCVR/bin/apply_art.py ~/PCVR/art/&lt;game&gt;"
 <!-- ===================== SELACO VR ===================== -->
 <article id="selaco" class="guide" data-title="Selaco VR" hidden>
 <header class="g-head">
-  <span class="status working">Working</span>
+  <span class="status dead">Removed</span>
   <h1>Selaco VR, built natively</h1>
   <p class="lede">emawind84's SelacoVR (QuestZDoom-based, OpenVR) compiled for the Frame. The Windows build dies under Proton before it draws a frame, so this is the one Doom-engine VR game here that runs as a native OpenVR app, and it took five port fixes and a legacy-input binding to make the Frame controllers work.</p>
   <dl class="facts">
@@ -2206,6 +2206,16 @@ ssh frame "python3 ~/PCVR/bin/apply_art.py ~/PCVR/art/&lt;game&gt;"
 <pre><code>ssh frame "grep -a 'Successfully loaded binding' ~/.local/share/Steam/logs/vrserver.txt | tail -1"
 ssh frame "grep -a -i 'selaco' ~/.local/share/Steam/logs/vrserver.txt | tail -3"      # VRMsg_Connect from .../game/Selaco (VRApplication_Scene)
 ssh frame "touch ~/PCVR/SelacoVR/dev.test"   # next launch logs VRBTN L=... R=... masks to game/selaco.log on every press</code></pre>
+
+<h2>Removed, and how to pick it back up</h2>
+<p>Removed from the headset on 2026-11-29. The build worked, and that day it got 3D weapons, a usable HUD and the missing actions, but Selaco itself aborted three times and hard-crashed once in one evening. The full state is in <a href="https://github.com/Sh1neSp4rk/SteamFrame_Standalone/tree/main/games/selaco-vr#picking-it-back-up">the repo's Selaco page</a>; the short version:</p>
+<ul>
+<li><strong>Rate:</strong> per-app 72 Hz. It is CPU-bound (about 23 ms CPU per frame, about 41 fps reprojected); lowering detail changed nothing.</li>
+<li><strong>3D weapons:</strong> RS_ModelSwapper ("Universal VR Weapons", ModDB): <code>-file mods/ModelSwapper-QUEST.pk3 mods/ModelSwapper-Selaco-Patch.pk3</code>, plus <code>rs_fm_picks</code> in the ini to pin the Selaco models (pick 0). Nothing in <code>mods/</code> autoloads.</li>
+<li><strong>HUD:</strong> <code>+vr_hud_scale 0.52 +vr_hud_rotate 6 +vr_hud_fixed_pitch false</code>. A positive rotate raises the panel.</li>
+<li><strong>Right grip as shift</strong> (<code>vr_secondary_button_mappings true</code>): grip+trigger weapon wheel, grip+A melee, grip+B dash, grip+stick click map.</li>
+<li><strong>Selaco's script aborts:</strong> <code>developer</code> must be 0 (above 1 turns debug checks into fatal errors), and <code>selaco_fix_pk3.py</code> builds an override pk3 with null guards for the enemy sight check on death and the HUD on a weapon-wheel switch.</li>
+</ul>
 
 <h2>Caveats</h2>
 <ul>

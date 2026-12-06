@@ -104,6 +104,7 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 | [zmusic_build.sh](selaco-vr/zmusic_build.sh) | Builds ZMusic for ARM64. |
 | [selaco_native_setup.sh](selaco-vr/selaco_native_setup.sh) | Assembles the game folder and writes the run script. |
 | [selaco_binding.py](selaco-vr/selaco_binding.py) | Writes the legacy-input binding and the `frame.cfg` the launcher execs (layout table in its docstring). |
+| [selaco_fix_pk3.py](selaco-vr/selaco_fix_pk3.py) | Builds `SelacoFix-TargetNull.pk3` from `Selaco.ipk3`: null guards for two of Selaco's own ZScript aborts (enemy sight check on death, HUD on a weapon-wheel switch). |
 
 ### counter-strike-vr ([games/counter-strike-vr](../games/counter-strike-vr/))
 
