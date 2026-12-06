@@ -97,7 +97,7 @@ Tap the d-pad: the Frame repeats a held d-pad (see [KNOWN-ISSUES.md](../../KNOWN
 
 **Buying (2026-12-05).** The buy menu (X) works with the pointer, but picking through it each round is slow, so the d-pad does it in one tap: up runs `autobuy`, which buys down the list in `cstrike/autobuy.txt` (as shipped: M4A1 / AK-47 / FAMAS / Galil / P90 / MP5, primary and secondary ammo, defuser, Kevlar and helmet; edit the file to taste, for example add `hegren` and `flash` at the end), and down runs `rebuy`, which buys what you had last round (order in `rebuy.txt`). Both only work in a buy zone during buy time. They replaced the separate primary and secondary ammo buttons; autobuy and rebuy buy ammo, and the buy menu still sells it. Not yet tried in play.
 
-**Crosshair (2026-12-06).** The VR crosshair is the client's custom one (`xhair_*`). Stock it starts with a gap of 4 and spreads when you move, jump or fire. `frame_controls.cfg` now sets `xhair_dynamic_scale 0` and `xhair_dynamic_move 0` (no spread) and `xhair_gap -2` (gap 2). Undo: set them back to 1, 1 and 0, or delete the three lines. Smaller still: `xhair_gap -3`; shorter arms: `xhair_size` (stock 4).
+**Crosshair (2026-12-06).** The VR crosshair is the client's custom one (`xhair_*`). It spreads when you move, jump or fire, from a resting gap of 4. `frame_controls.cfg` sets `xhair_gap -2`, which pulls the lines 2 units closer at every spread (resting gap 2) and keeps the spread. Undo: `xhair_gap 0`, or delete the line. Closer still: `xhair_gap -3`; shorter arms: `xhair_size` (stock 4).
 
 ## Status and known issues
 

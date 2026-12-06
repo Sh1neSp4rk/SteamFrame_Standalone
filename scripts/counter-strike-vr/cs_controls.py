@@ -17,7 +17,7 @@ Layout (user rules: L bumper jump, L trigger crouch, R trigger fire, R bumper se
          Grip (80%) last weapon.
   Left:  trigger crouch, bumper jump, stick move, stick click night vision, view = scoreboard, grip (80%) walk (hold),
          d-pad up autobuy (autobuy.txt), down rebuy (last round's gear), left spray, right team menu (tap: the Frame d-pad repeats when held).
-The cfg also fixes the crosshair: no movement or firing spread (xhair_dynamic_*), gap halved (xhair_gap -2).
+The cfg also pulls the crosshair lines closer (xhair_gap -2); it still spreads when moving or firing.
 SteamVR must already know every action named here (it learns them from the game's suggested bindings): after an engine
 change that adds actions, start the game once so SteamVR picks them up, then run this again.
 """
@@ -112,9 +112,7 @@ vr_button_dpad_up "autobuy"
 vr_button_dpad_down "rebuy"
 vr_button_dpad_left "impulse 201"
 vr_button_dpad_right "chooseteam"
-// Crosshair: fixed and tight. No spread when moving or firing, gap 2 instead of 4. Stock: 1 1 0.
-xhair_dynamic_scale "0"
-xhair_dynamic_move "0"
+// Crosshair: still dynamic, lines 2 units closer (resting gap 2 instead of 4). Stock: 0.
 xhair_gap "-2"
 """
 open(os.path.join(GAME, "cstrike/frame_controls.cfg"), "w").write(cfg)
