@@ -59,6 +59,9 @@ The scripts live in this repo under `scripts/quakevr-unleashed/` and are copied 
 
 ```bash
 ssh frame "bash ~/PCVR/QuakeVR/q1_build.sh"      # clang, ninja, pkg-config shim to SteamVR's loader; output ~/PCVR/QuakeVR/build/ironwail
+# after a SteamOS update, if the game exits at once with 'libFLAC.so.12: cannot open shared object file' (SteamOS
+# 20261201 ships libFLAC.so.14), rebuild and copy build/ironwail over the installed one
+ssh frame "cd ~/PCVR/QuakeVR && cmake --build build -j6 && cp build/ironwail ~/PCVR/QuakeVR-game/ironwail"
 ```
 
 `~/PCVR/QuakeVR-game`: the `ironwail` binary, lowercase links into Steam's Quake (`Id1/PAK0.PAK` as `id1/pak0.pak`), `hipnotic`, `rogue`, and the `quakevr` mod folder from the Windows release. `quakevr-run.sh` runs `./ironwail -basedir "$PWD" -game quakevr -noglsafe +vr_backend openxr`; log `quakevr-last.log`, per-run logs in `quakevr/logs/<date>/`, crash reports in `quakevr/crash/`. The run script sources `env.test` for test environment variables and expands `QVR_EXTRA` for test arguments.

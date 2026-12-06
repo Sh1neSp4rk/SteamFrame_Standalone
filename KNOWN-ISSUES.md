@@ -75,6 +75,16 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Workaround:** a native helper process that draws a mirror overlay of its own, copying the game overlay's transform, size, visibility, sort order, bounds, alpha and curvature at about 80 Hz, and feeds it with `SetOverlayTexture` from frames the game writes to a shared file ([tools/far-cry-ovrshim](tools/far-cry-ovrshim/)).
 - **Who:** Valve (SteamVR overlay raw and file paths).
 
+### One swapchain per eye ghosts the right eye under reprojection
+
+- **Observed (Quake II VR, OpenGL on zink, SteamVR 2.19.5):** with a separate projection swapchain for each eye, the right eye wobbled and ghosted on head movement whenever frames were reprojected, more with load (Nightmare, 2x supersampling); the left eye was fine. Images read back from the game showed the right eye rendered correctly, so the fault is after submission.
+- **Workaround:** submit both eyes from one double-wide swapchain (`imageRect` offsets per eye), as almost every app does. Confirmed in the headset. Who: SteamVR (OpenXR runtime or compositor).
+
+### The two eyes have different vertical extents
+
+- **Observed:** per-eye `XrView` fov on the Frame: left up 0.8629 / down -1.0468 rad, right up 0.8715 / down -1.0381. A 2D overlay drawn at the same pixel row in both eye buffers lands about 1.7 degrees apart vertically, which the eyes cannot fuse (Quake II's HUD needed crossed eyes).
+- **Workaround:** position per-eye HUD elements by angle, not by pixel: remap each eye's 2D layer to a common vertical tangent range. Who: expected behaviour; apps that draw HUDs into eye buffers must handle it.
+
 ### Per-eye XrCompositionLayerQuad pairs are rejected
 
 - **Observed:** a Proton OpenXR game that submits its 2D panel as two quad layers, `eyeVisibility` LEFT and RIGHT, the right one from slice 1 of an `arraySize=2` swapchain (Unreal Revived VR's menu and HUD), has every such `xrEndFrame` rejected by SteamVR on the Frame: `compositor failed EndFrame()`, `XR_ERROR_POSE_INVALID` (-39), with a unit-length quaternion. The panel shows on the monitor and in theater mode, never in the headset.
@@ -172,9 +182,19 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Observed:** a menu quad submitted with `XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT` and menu art with partial alpha showed the world through its dark parts (JKXRL's "green screen" menus). SteamVR applies the alpha as the spec says; other runtimes the port was written against evidently did not.
 - **Workaround:** submit the panel opaque.
 
+### SteamVR 2.19.5 honours a zero alpha on quad layers
+
+- **Observed (Red Faction VR, December 2026):** a HUD quad submitted with `XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT` whose texture alpha was zero everywhere (the engine never writes alpha) showed in October and vanished after the SteamVR 2.19.5 update. The colour was intact; only the alpha was zero.
+- **Workaround:** make sure the overlay texture carries real coverage alpha (premultiplied, since no `UNPREMULTIPLIED` flag is set), or submit it opaque.
+
 ### Framebuffer limits
 
-- **Observed:** a 3456x3456 8x multisampled framebuffer cannot be allocated (`VR: incomplete multisample framebuffer`, black screen) in Quake II VR's shipped config. 1728x1728 with 2x MSAA works.
+- **Observed:** a 3456x3456 8x multisampled framebuffer cannot be allocated (`VR: incomplete multisample framebuffer`, black screen) in Quake II VR's shipped config. 1728x1728 with 2x MSAA works. The limit is the sample count: zink on Turnip reports `GL_MAX_SAMPLES` = 4. Quake II VR now clamps `vr_msaa` to it (2026-12-05).
+
+### SteamOS 20261201 changed the build toolchain
+
+- **Observed:** native rebuilds failed: `/usr/include/openxr` is gone, and glibc now declares C23 math functions such as `rsqrt` under `_GNU_SOURCE` (Quake II VR: `conflicting types for 'rsqrt'`).
+- **Workaround:** point builds at an OpenXR SDK include dir (any CMake-fetched OpenXR-SDK copy works); rename clashing helpers. Who: SteamOS image change; nothing to report.
 
 ### Steam's session caps Mesa at OpenGL 4.3
 
@@ -207,6 +227,11 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Observed:** a sideloaded x86-64 OpenXR game runs flat: `Failed to load OpenXR 1 runtime for x86_64-linux-gnu from /opt/steamvr/steamxr_linux64.json: Unable to open "/opt"`. `XR_RUNTIME_JSON` and a symlinked `active_runtime.x86_64.json` did not help.
 - **Who:** Valve (pressure-vessel / SteamVR runtime import).
 
+### A Proton update rebuilds every prefix on the next launch, which looks like a hang
+
+- **Observed (Proton Experimental ARM64, 11.0-20261203b):** the first launch of each GZDoom VR shortcut after the update spent over 30 seconds updating its prefix under FEX before SteamVR saw the game; Heretic VR was stopped at 33 s as hung. The next launch reached SteamVR in 20 s. Half-Life 2: VR Mod took 150 s on its first launch after the SteamOS 20261201 update.
+- **Workaround:** after a Proton update, launch each Proton title once and wait it out, or run `scripts/common/vr_sweep.sh` over every VR entry. Who: expected Proton behaviour; the cost is FEX.
+
 ### `SetSkyboxOverride` with OpenGL textures asserts in the ARM64 vrclient bridge
 
 - **Observed:** `fixme:vrclient:set_skybox_override_init Conversion for type 1 is not supported.` followed by `err:msvcrt:_wassert (L"!status",L"../src-vrclient/vrcompositor_manual.c",2264)` and the game dies. Type 1 is `TextureType_OpenGL`. Proton 11.0 (ARM64) asserts; Proton Experimental (ARM64) accepts the call. Ordinary OpenGL eye submits work in both. Seen in Doom 3 BFG VR (Windows build) and Half-Life: VR Mod. The same call also crashed the native ARM64 vrclient, so Doom 3 BFG VR's native build skips it.
@@ -233,6 +258,12 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Observed:** a Rewired-based Unity game (Circuit Superstars VR) loads Wine's own `xinput1_4.dll`, where Steam Input's virtual pad for the shortcut enumerates first, so a second pad provided through an `xinput1_3.dll` shim (Unity's native layer) lands in slot 1 and the game seats the player at pad 2. Steam Input's pad also goes quiet once SteamVR takes the Frame controllers.
 - **Workaround:** serve the shim under every XInput name (`xinput1_1`, `xinput1_2`, `xinput1_3`, `xinput1_4`, `xinput9_1_0`) with matching `WINEDLLOVERRIDES`, so the game sees one pad in slot 0 ([cs_xinput14.sh](scripts/circuit-superstars-vr/cs_xinput14.sh)).
 
+### Steam hides a mod's virtual Xbox pad and shows the game its own silent one
+
+- **Observed (Steam client, December 2026):** a launch wrapper that creates a uinput Xbox 360 pad (045e:028e) for the game to read (DUSK HD VR's `uinput_pad`) gets claimed by Steam Input as a physical controller. Steam's `SDL_GAMECONTROLLER_IGNORE_DEVICES` list, passed to the game, includes 045e:028e, so Proton shows the game only Steam Input's virtual pad (28de:11ff), which goes quiet once SteamVR has the Frame controllers. The game sees a controller and gets no input. Raw input in the prefix showed `HID#VID_045E&PID_028E&IG_00#045E&028E&00000000000011FF28DE` (Steam's pad) and not the mod's.
+- **Workaround:** in the wrapper, `export SDL_GAMECONTROLLER_IGNORE_DEVICES=0x28de/0x11ff SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=0` and unset `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT`; the prefix then lists the mod's pad instead ([duskhdvr-launch.sh](scripts/dusk-hd-vr/duskhdvr-launch.sh)).
+- **Related, Source engine:** with Steam's virtual pad present, Left 4 Dead 2 had `joystick 1` set and waited for a pad button on its first dialog; `-nojoy` on the VR launch line keeps it on mouse and keyboard menus, which the VR mod drives.
+
 ### UnityVR_Bepinex mods without a VR-to-pad bridge
 
 - **Observed:** older UnityVR_Bepinex cores have no `vrControllersSupport`; a mod built on one (Circuit Superstars VR) is gamepad-only and gets no input from the Frame controllers once SteamVR owns them. A BepInEx plugin that copies the mod's SteamVR action set onto a ViGEm pad every frame bridges it ([FrameVR_CS.cs](scripts/circuit-superstars-vr/FrameVR_CS.cs)). The mod's `UpdateSpeedHaptics` also throws a NullReferenceException every frame without a bHaptics vest; log noise only.
@@ -246,6 +277,11 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 
 - **Observed:** Halo MCC's Steam install script runs the Easy Anti-Cheat setup, whose bundled Visual C++ redistributable writes Microsoft x86-64 runtime DLLs into `system32`. Wine then cannot boot the prefix (`Loading library ucrtbase.dll ... failed (error c000007b)`), and every launch dies in three seconds. "Verify integrity" can reapply it.
 - **Who:** Valve (Proton on ARM64 should protect its ARM64 system DLLs from x86-64 redistributables).
+
+### Wine's DirectSound3D pans sources below ear level hard left
+
+- **Observed (Red Faction, Proton Experimental ARM64):** with DirectSound3D on, enemy dialogue came only from the left ear and nothing was directional. Wine pans a 3D buffer by the angle between the listener's left vector and the source and negates that angle when the source is below the listener, which clamps the pan to full left; voices are emitted below the camera. Reasoned from Wine's pan code, not traced.
+- **Workaround:** turn DS3D off so the game pans in software (Red Faction: `rf_patch.py` clears the DS3D flag after device init). Who: Wine (`dlls/dsound/sound3d.c`).
 
 ### Wine's built-in d3dcompiler_47 rejects SV_ClipDistance
 
@@ -338,4 +374,5 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - Linux truncates process names to 15 characters (`RealRTCW.aarch6`); use `pkill -f` with the full name.
 - The headset has no Python Pillow, which several ports' setup scripts want for menu art and weapon-wheel icons; the games work without it.
 - Quest ports assume Android: an EGL/OpenGL ES session, an Android start-up hook that creates the OpenXR instance, a mobile renderer forced in VR, haptics through an Android service, files under `/sdcard`. Each needs a desktop equivalent (CSVR's port script is the template). Out-of-bounds reads that were harmless on Android can crash here (CSVR's model lookup).
+- A SteamOS update can replace a shared library with a new soname, and a native build linked against the old one stops starting: SteamOS 20261201 swapped `libFLAC.so.12` for `libFLAC.so.14` and Quake VR: Unleashed died at load. Rebuild from the same build directory. After each update, `ldd <binary> | grep 'not found'` over every native build finds these before a launch does.
 - `gitlab.xiph.org` has answered 502 for days; the libogg, opusfile and vorbis submodules are available at the same commits from the `github.com/xiph` mirrors.

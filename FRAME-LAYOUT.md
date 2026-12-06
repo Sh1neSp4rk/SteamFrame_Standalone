@@ -1,4 +1,4 @@
-# Steam Frame standard controller layout (v1, adopted 2026-10-21)
+# Steam Frame standard controller layout (v2, 2026-12-05; v1 adopted 2026-10-21)
 
 The base layout for every PC VR mod on the Frame. Each game maps its own actions onto these slots.
 A game only deviates where it has to, and the deviation gets written down under "Per-game notes".
@@ -13,20 +13,22 @@ A game only deviates where it has to, and the deviation gets written down under 
 | Input | Slot | Typical action |
 |---|---|---|
 | Right trigger | Primary | Fire / attack / blue portal |
-| Left trigger | Secondary | Alt-fire, aim down sights, shove, orange portal |
-| Left bumper | Jump | Jump |
-| Right bumper | Interact | Use / pick up / open |
-| Right A | Crouch | Crouch (hold, or toggle if the game prefers) |
-| Right B | Reload | Reload; melee if the game has no reload |
+| Left trigger | Jump | Jump |
+| Left bumper | Crouch | Crouch (hold, or toggle if the game prefers) |
+| Right bumper | Secondary | Alt-fire, aim down sights, shove, orange portal |
+| Right A | Interact | Use / pick up / open; select in menus |
+| Right B | Reload | Reload; back in menus. Games without reload put their next most-used action here |
 | Right X | Utility | Flashlight / quick melee / grenade |
-| Right Y | Jump (duplicate) | Second jump button, or a game-specific "flex" action |
+| Right Y | Flex | A game-specific action |
 | Left stick | Move | Moves where your head is pointing where the mod supports it |
 | Left stick click | Sprint | Sprint / walk toggle |
 | Right stick left/right | Turn | Snap turn (30–45°, with hysteresis so it doesn't re-fire), or smooth turn if the game only does smooth |
-| Right stick up/down (pushed past 75%) | Weapons | Next / previous weapon |
+| Right stick up/down (pushed past 75%) | Weapons | Previous / next weapon |
 | Right stick click | Recenter | Recenter the view |
 | Menu (right) | Pause | Pause / main menu (Escape) |
 | View (left) | Info | Map / scoreboard / inventory / stats |
+
+**Layout v2 (2026-12-05).** Jump moved to the left trigger and crouch to the left bumper, the way Doom 3 BFG VR plays: jump is used far more often, so it gets the trigger. Alt-fire moved from the left trigger to the right bumper, and use from the right bumper to A. v1 had left trigger alt-fire, left bumper jump, right bumper use, A crouch; the games set up under the owner's later rules had left trigger crouch and left bumper jump. Games are being moved to v2; the per-game notes say which are still on the older layout. A jump/crouch swap per user is planned (one setting that every game's binding script reads).
 
 ## Flex slots (game-specific functions)
 
@@ -51,13 +53,15 @@ A game only deviates where it has to, and the deviation gets written down under 
 
 ## Per-game notes (current state vs this standard)
 
+Rows that say "the user's rules" predate v2 and still have left trigger crouch, left bumper jump.
+
 | Game | Deviations |
 |---|---|
 | DUSK HD VR | Left stick click = walk; left grip (80%) = last weapon / weapon wheel; right stick up/down unused (it drives the wheel) |
 | Doom 3 BFG VR | Right stick click = recenter; right stick up/down = weapons; left d-pad down = main menu (predates the menu-button rule) |
 | L4D2 VR | Right stick click = show HUD; left stick click = recenter (mod default); X = flashlight |
 | Portal 2 VR | Same binding as L4D2 VR (shared action set); triggers = blue/orange portals |
-| GZDoomVR (Doom, Heretic, Hexen) | SteamVR's stock Frame layout; Heretic/Hexen grips raised to 80% |
+| GZDoomVR (Doom, Brutal Doom, Heretic, Hexen) | On v2 (2026-12-05). B = reload in Brutal Doom, next artifact in Heretic/Hexen, use in Doom; right bumper = use artifact in Heretic/Hexen; right stick click, X, Y and d-pad unbound (legacy input runs out of buttons). Right stick up/down presses the simulated grip because the engine only switches weapons with the grip held |
 | F.E.A.R. VR | SteamVR's auto layout; not yet reviewed |
 | Quake VR (Team Beef) | Left trigger = run (the crouch slot: no crouch in Quake; no sprint on stick click); left grip (80%) = two-hand weapon hold; right grip = weapon wheel; right stick click = laser-sight cycle (no recenter in the port); right bumper and X unbound (no use key); movement is off-hand-controller-oriented |
 | Selaco VR | Right bumper = secondary fire, A = use (user: both fires on the firing hand); left trigger = crouch (like the Quake games); quick save/load dropped (in the way), left d-pad up/down = use gadget / switch gadget; right grip (80%) = use/reload (+usereload); Y and left d-pad right unbound (legacy OpenVR input has only 8 button ids per hand); d-pad left = meds, view = PDA |

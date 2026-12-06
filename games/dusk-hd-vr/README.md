@@ -55,6 +55,8 @@ Launch option on DUSK 519860 (set by `install.sh`):
 /home/steamos/PCVR/DuskHDVR/duskhdvr-launch.sh %command%
 ```
 
+**December 2026 Steam client: controls dead again.** The menu showed but nothing responded: Steam Input now claims `uinput_pad` as a physical Xbox controller, Steam's hide list (passed to the game) covers 045e:028e, and Proton showed the game only Steam Input's virtual pad, which is silent in VR. The wrapper now sets `SDL_GAMECONTROLLER_IGNORE_DEVICES=0x28de/0x11ff` and `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=0` (and records Steam's values in `sdl-env.txt`); raw input in the prefix then lists the mod's pad. Not yet confirmed in the headset.
+
 `duskhdvr-launch.sh` exports `WINEDLLOVERRIDES="winhttp=n,b;xinput1_3=n,b"` (BepInEx's doorstop and framepad's XInput), swaps `common/Dusk/Dusk.exe` in the command line for `common/Dusk/DLC/DUSK HD/Dusk.exe`, starts `uinput_pad`, and execs the result. It records each launch in `~/PCVR/DuskHDVR/last-launch.txt`.
 
 Debugging: `touch ~/PCVR/DuskHDVR/debug` turns on `PROTON_LOG=1` and `WINEDEBUG=+loaddll` (Proton log in `~/steam-519860.log`). Do not add `+seh`; it overflows Mono's stack by itself. With `~/PCVR/DuskHDVR/rawlist` present the wrapper also runs `rawlist.exe` in the prefix through `PROTON_REMOTE_DEBUG_CMD`.

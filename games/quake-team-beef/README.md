@@ -99,7 +99,7 @@ ssh frame "python3 ~/PCVR/QuakePCVR/q1pc_binding.py && python3 ~/PCVR/bin/vrsett
 
 Deviations from the [standard layout](../../FRAME-LAYOUT.md): left trigger is run (the crouch slot; Quake has no crouch), so there is no sprint on the left stick click; right stick click is laser-sight cycle because the port has no recenter; right bumper and X are unbound because there is no use key; movement is controller-oriented, not head-oriented; right grip keeps the port's weapon wheel.
 
-Game side, in `id1/autoexec.cfg`: `vr_yawmode 1`, `cl_comfort 45`, `vr_quicksave 1`, `vr_weaponwheel 1`, `bind / "impulse 12"`, `bind # "impulse 10"` (weapon previous and next).
+Game side, in `id1/autoexec.cfg`: `vr_yawmode 1`, `cl_comfort 45`, `vr_quicksave 1`, `vr_weaponwheel 1`, `bind / "impulse 12"`, `bind # "impulse 10"` (weapon previous and next), `cl_movementspeed 320` (always run: the stick moves at `sv_maxspeed`, so the left-trigger run has nothing left to add; the port scales stick movement by this cvar, not by `cl_forwardspeed`).
 
 Checking a binding took:
 

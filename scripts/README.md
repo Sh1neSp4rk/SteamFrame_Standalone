@@ -8,8 +8,10 @@ Every script starts with a comment or docstring saying what it does. Python scri
 
 | Script | What it does |
 |---|---|
-| [steam_shortcuts.py](common/steam_shortcuts.py) | Adds, lists, removes and stops non-Steam shortcuts through the Steam client's CEF debug port (127.0.0.1:8080 on the headset), with the VR flag and a "PC VR ports" collection; `gameid` converts an appid to the id `steam://rungameid/` wants. Adapted from Frame Control (MIT). |
+| [steam_shortcuts.py](common/steam_shortcuts.py) | Adds, lists, removes and stops non-Steam shortcuts through the Steam client's CEF debug port (127.0.0.1:8080 on the headset), with the VR flag and a "VR Mods" collection; `gameid` converts an appid to the id `steam://rungameid/` wants. Adapted from Frame Control (MIT). |
 | [steam_eval.py](common/steam_eval.py) | Runs one JavaScript expression in the Steam client (launch options, compat tools, beta branches, artwork, starting and stopping games). |
+| [vr_sweep.sh](common/vr_sweep.sh) | Launches each given VR shortcut headless, waits for it to connect to SteamVR, records which binding loaded and any input errors, then stops it. Run it after a SteamOS, SteamVR or Proton update. |
+| [kill_app.sh](common/kill_app.sh) | Stops every process of one Steam app id (matched by `SteamAppId` in the environment, so it never kills the calling shell). |
 | [vrsettings_bind.py](common/vrsettings_bind.py) | Selects a SteamVR controller binding for an app by writing `steamvr.vrsettings` (legacy, OpenXR or SteamVR Input). `vrcmd --set-settings-string` does not persist on the Frame. Restart the VR session afterwards. |
 | [vrsettings_bind.ps1](common/vrsettings_bind.ps1) | Windows (streaming PC): the same, writing Steam's own `config\steamvr.vrsettings` with SteamVR closed (`-StopSteamVR` closes it). |
 | [apply_art.py](common/apply_art.py) | Applies `<id>p.png`, `<id>.png`, `<id>_hero.png`, `<id>_logo.png` as a game's library art without restarting Steam. |
@@ -28,6 +30,7 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 
 | Script | What it does |
 |---|---|
+| [gz_frame_v2.py](gzdoom-vr/gz_frame_v2.py) | Layout v2 for every GZDoom entry: the legacy binding (grips unbound, right stick up/down presses the simulated grip so the engine switches weapons) and the per-game `frame-*.cfg` binds exec'd from the launch options. |
 | [gz_grip.sh](gzdoom-vr/gz_grip.sh) | Writes a copy of SteamVR's stock Frame legacy binding with the grip press raised to 80% (release below 70%) and selects it for the Heretic and Hexen shortcuts. |
 | [gzdoomvr_frame_binding.json](gzdoom-vr/gzdoomvr_frame_binding.json) | The resulting legacy binding. |
 | [hh_setup.sh](gzdoom-vr/hh_setup.sh) | Copies the DOS WADs from the "Heretic + Hexen" rerelease into the GZDoomVR folder and adds the three shortcuts. |
@@ -50,7 +53,8 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 | Script | What it does |
 |---|---|
 | [q2_port.py](quake2-vr/q2_port.py) | **GPL.** Idempotent Linux patches for Quake-II-PCVR: Xlib/GLX OpenXR binding, VR bring-up and frame loop in the Unix main, glFinish before swapchain release. |
-| [q2_build.sh](quake2-vr/q2_build.sh) | cmake/ninja build with `-Wl,-Bsymbolic` on the modules and SteamVR's loader. |
+| [q2_frame_fixes.py](quake2-vr/q2_frame_fixes.py) | **GPL.** Idempotent Frame fixes after q2_port.py: double-wide swapchain, per-eye vertical HUD alignment, MSAA clamp, stick weapon switching, rsqrt rename. |
+| [q2_build.sh](quake2-vr/q2_build.sh) | cmake/ninja build with `-Wl,-Bsymbolic` on the modules and SteamVR's loader; runs both patch scripts and finds OpenXR headers. |
 | [q2_binding.py](quake2-vr/q2_binding.py) | Writes and selects the Frame layout as a SteamVR OpenXR binding. |
 | [q2vr_frame_binding.json](quake2-vr/q2vr_frame_binding.json) | The resulting binding. |
 | [q2vr-run.sh](quake2-vr/q2vr-run.sh) | Launch wrapper. |

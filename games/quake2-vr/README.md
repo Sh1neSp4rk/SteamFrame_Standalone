@@ -28,9 +28,15 @@ Team Beef's Quake2Quest brought to PC VR by GameOrDie007, compiled on the Frame.
 ## The fix
 
 - `q2_port.py` gives `vr_surface.c` an `XR_USE_PLATFORM_XLIB` path: `XrGraphicsBindingOpenGLXlibKHR` from SDL's X11 display and the current GLX context and drawable, GL entry points through `glXGetProcAddressARB`, and the CMake Linux target linked to OpenXR, GL and dl. The Unix `main.c` gets the same VR bring-up and frame loop tail as the Windows one. Idempotent.
-- `q2_build.sh` builds with cmake/ninja, `-fcommon -D_GNU_SOURCE`, SteamVR's ARM64 `libopenxr_loader.so` by full path, and `-Wl,-Bsymbolic` on the shared and module linker flags so the `.so` modules bind to their own symbols.
+- `q2_frame_fixes.py` (2026-12-05, runs after `q2_port.py`, idempotent):
+  - both eyes go to SteamVR from one double-wide swapchain (left/right halves). With one swapchain per eye the right eye ghosted and wobbled whenever frames were reprojected (worse on Nightmare, at 2x supersampling); the engine still renders each eye into its own target and only the resolve changed. `Q2_PER_EYE_SWAPCHAINS=1` brings the old path back for comparison;
+  - the HUD is aligned vertically per eye: the Frame's two eyes have different up/down extents (tangents differ by about 0.01 rad), so the same HUD row was about 1.7 degrees apart between the eyes and could not be fused. `R_SetGL2D` remaps each eye's 2D layer to the average eye;
+  - `vr_msaa` is clamped to `GL_MAX_SAMPLES` (4 on zink/Turnip; 8 from the menu left the eye framebuffer incomplete and the game ran flat in the theatre);
+  - right stick up/down switches weapons even with the grip weapon wheel on (`vr_use_wheels 1` disabled the stick, and stick-down opened the item wheel);
+  - Team Beef's `rsqrt` is renamed `tb_rsqrt` (SteamOS 20261201's glibc declares a C23 `rsqrt`).
+- `q2_build.sh` runs both, builds with cmake/ninja, `-fcommon -D_GNU_SOURCE`, SteamVR's ARM64 `libopenxr_loader.so` by full path, and `-Wl,-Bsymbolic` on the shared and module linker flags so the `.so` modules bind to their own symbols. SteamOS 20261201 removed `/usr/include/openxr`: set `OPENXR_INCLUDE`, otherwise it uses the OpenXR SDK that CMake fetched for the Red Faction VR build.
 - The on-headset helper `q2_cfgfix.sh` (not in this repo) sets `vr_supersampling 1.0` and `vr_msaa 2` in `baseq2/config.cfg`.
-- A `glFinish()` before `xrReleaseSwapchainImage` for the right eye. `glFlush()` is not enough.
+- One `glFinish()` before the last `xrReleaseSwapchainImage` of the frame. `glFlush()` is not enough.
 - Weapon-wheel icons stay blank.
 
 ## Exact commands
@@ -60,7 +66,7 @@ ssh frame "python3 ~/PCVR/Quake2VR/q2_binding.py && python3 ~/PCVR/bin/vrsetting
 ```
 
 - Left hand: stick move, grip (80%) run, trigger crouch, bumper jump, d-pad left/right help computer / inventory, view menu.
-- Right hand: trigger fire, A crouch, B jump, stick turn and weapons, grip weapon wheel, menu.
+- Right hand: trigger fire, A crouch, B jump, stick left/right turn, stick up/down previous/next weapon, grip weapon wheel, menu.
 
 In the port's code the off-hand squeeze is crouch and the off-hand B is jump, which is why the left trigger drives `squeeze` and the left bumper drives `b_click`.
 
@@ -75,6 +81,12 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/Quake2VR-game/q
 
 ## Status and known issues
 
+- 2026-12-05, after SteamOS 20261201: right eye wobbly and ghosting, HUD only fused by crossing the eyes, no weapon switching. All fixed by `q2_frame_fixes.py` (above) and confirmed in the headset on Easy and Nightmare at 1x and 2x supersampling. On the way:
+  - `vr_hud_depth 1.5` in `baseq2/config.cfg` (was 0.5 m); backup `config.cfg.bak-20261205`.
+  - Ruled out: refresh rate (the compositor runs the per-app 90 Hz; the log's 144 Hz is the session's initial rate), per-eye simulation, eye buffer size, eye separation, the desktop mirror, and Valve's FDM foveation layer (eye images read back from the game showed no foveation; `FDM_DEBUG` overrides were tried and removed).
+  - Eye captures (a temporary `glReadPixels` dump, since removed) showed the right eye's image as sharp as the left, so the fault was after rendering, and measured the HUD's vertical mismatch.
+  - Load: at 2x supersampling (3456x3456) the game needs about 13 ms CPU / 9 to 11 ms GPU against 11.1 ms at 90 Hz, so a third of frames are reprojected; at 1x it is about 11 / 4.5 ms with 1 to 6% reprojected.
+
 - Working at 72 Hz with the standard layout.
 - Weapon-wheel icons are blank (no Pillow on the Frame).
 - A black screen on launch means VR setup failed; check `q2vr-last.log` for `VR: incomplete multisample framebuffer` and the supersampling/MSAA values in `baseq2/config.cfg`.
@@ -88,6 +100,7 @@ ssh frame "python3 ~/PCVR/bin/steam_shortcuts.py remove 3173477041; rm -rf ~/PCV
 ## Files in this repo
 
 - [q2_port.py](../../scripts/quake2-vr/q2_port.py): idempotent patch for the Xlib/GLX OpenXR surface, GL entry points and the Unix main loop.
+- [q2_frame_fixes.py](../../scripts/quake2-vr/q2_frame_fixes.py): the 2026-12-05 Frame fixes (double-wide swapchain, HUD alignment, MSAA clamp, weapon stick, rsqrt).
 - [q2_build.sh](../../scripts/quake2-vr/q2_build.sh): cmake/ninja build with SteamVR's loader and `-Wl,-Bsymbolic`.
 - [q2vr-run.sh](../../scripts/quake2-vr/q2vr-run.sh): the Steam launch wrapper.
 - [q2_binding.py](../../scripts/quake2-vr/q2_binding.py): writes the SteamVR OpenXR binding for the Frame layout.
