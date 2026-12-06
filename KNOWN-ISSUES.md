@@ -75,6 +75,16 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Workaround:** a native helper process that draws a mirror overlay of its own, copying the game overlay's transform, size, visibility, sort order, bounds, alpha and curvature at about 80 Hz, and feeds it with `SetOverlayTexture` from frames the game writes to a shared file ([tools/far-cry-ovrshim](tools/far-cry-ovrshim/)).
 - **Who:** Valve (SteamVR overlay raw and file paths).
 
+### One swapchain per eye ghosts the right eye under reprojection
+
+- **Observed (Quake II VR, OpenGL on zink, SteamVR 2.19.5):** with a separate projection swapchain for each eye, the right eye wobbled and ghosted on head movement whenever frames were reprojected, more with load (Nightmare, 2x supersampling); the left eye was fine. Images read back from the game showed the right eye rendered correctly, so the fault is after submission.
+- **Workaround:** submit both eyes from one double-wide swapchain (`imageRect` offsets per eye), as almost every app does. Confirmed in the headset. Who: SteamVR (OpenXR runtime or compositor).
+
+### The two eyes have different vertical extents
+
+- **Observed:** per-eye `XrView` fov on the Frame: left up 0.8629 / down -1.0468 rad, right up 0.8715 / down -1.0381. A 2D overlay drawn at the same pixel row in both eye buffers lands about 1.7 degrees apart vertically, which the eyes cannot fuse (Quake II's HUD needed crossed eyes).
+- **Workaround:** position per-eye HUD elements by angle, not by pixel: remap each eye's 2D layer to a common vertical tangent range. Who: expected behaviour; apps that draw HUDs into eye buffers must handle it.
+
 ### Per-eye XrCompositionLayerQuad pairs are rejected
 
 - **Observed:** a Proton OpenXR game that submits its 2D panel as two quad layers, `eyeVisibility` LEFT and RIGHT, the right one from slice 1 of an `arraySize=2` swapchain (Unreal Revived VR's menu and HUD), has every such `xrEndFrame` rejected by SteamVR on the Frame: `compositor failed EndFrame()`, `XR_ERROR_POSE_INVALID` (-39), with a unit-length quaternion. The panel shows on the monitor and in theater mode, never in the headset.
@@ -179,7 +189,12 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 
 ### Framebuffer limits
 
-- **Observed:** a 3456x3456 8x multisampled framebuffer cannot be allocated (`VR: incomplete multisample framebuffer`, black screen) in Quake II VR's shipped config. 1728x1728 with 2x MSAA works.
+- **Observed:** a 3456x3456 8x multisampled framebuffer cannot be allocated (`VR: incomplete multisample framebuffer`, black screen) in Quake II VR's shipped config. 1728x1728 with 2x MSAA works. The limit is the sample count: zink on Turnip reports `GL_MAX_SAMPLES` = 4. Quake II VR now clamps `vr_msaa` to it (2026-12-05).
+
+### SteamOS 20261201 changed the build toolchain
+
+- **Observed:** native rebuilds failed: `/usr/include/openxr` is gone, and glibc now declares C23 math functions such as `rsqrt` under `_GNU_SOURCE` (Quake II VR: `conflicting types for 'rsqrt'`).
+- **Workaround:** point builds at an OpenXR SDK include dir (any CMake-fetched OpenXR-SDK copy works); rename clashing helpers. Who: SteamOS image change; nothing to report.
 
 ### Steam's session caps Mesa at OpenGL 4.3
 

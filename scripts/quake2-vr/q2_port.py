@@ -6,12 +6,17 @@ import os, sys
 
 root = sys.argv[1]
 
+# q2_frame_fixes.py (run after this script) rewrites some of these spots; a rerun skips them.
+FRAME_FIX_MARKERS = ("Frame: double-wide", "Frame: per-eye vertical HUD alignment", "Frame: stick switches weapons")
+
 def patch(rel, pairs):
     path = os.path.join(root, rel)
     s = open(path).read()
     for old, new in pairs:
         if new in s:
             continue
+        if s.count(old) == 0 and any(m in s for m in FRAME_FIX_MARKERS):
+            continue  # rewritten since by q2_frame_fixes.py
         assert s.count(old) == 1, (rel, old[:60], s.count(old))
         s = s.replace(old, new)
     open(path, "w").write(s)
@@ -82,11 +87,21 @@ patch("src/vr/vr_surface.c", [
      "\t\taimLocation.next = &velocity;\n"),
     # zink (GL on Vulkan): finish the eye's rendering before the compositor gets the image. Only the left
     # eye was implicitly flushed (the mirror window presents after it), so the right eye lagged and swam.
-    ("\tXrSwapchainImageReleaseInfo releaseInfo = {XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};\n\n"
-     "\tQ2XR_CHECK_XR(xrReleaseSwapchainImage(fb->Handle, &releaseInfo));\n",
+    # One glFinish per frame is enough: GL executes in order and the compositor reads both eyes only after
+    # xrEndFrame, so finishing after the last eye completes the first too. The per-eye glFinish stalled the CPU
+    # once more per frame (2026-11-29: part of getting Quake II under the 13.9 ms budget at 72 Hz).
+    # (2026-12-05: these were two chained pairs, which made a rerun fail; now one pair from the original text.)
+    ("static void\nq2xrFramebuffer_Release(q2xrFramebuffer *fb)\n{\n"
+     "\tXrSwapchainImageReleaseInfo releaseInfo = {XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};\n\n",
+     "static void\nq2xrFramebuffer_Release(q2xrFramebuffer *fb, qboolean finish)\n{\n"
      "\tXrSwapchainImageReleaseInfo releaseInfo = {XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};\n\n"
-     "\tglFinish();  /* Steam Frame/zink: the image must be complete before the compositor reads it */\n"
-     "\tQ2XR_CHECK_XR(xrReleaseSwapchainImage(fb->Handle, &releaseInfo));\n"),
+     "\t/* Steam Frame/zink: images must be complete before the compositor reads them (after xrEndFrame);\n"
+     "\t   one glFinish after the last eye covers every earlier eye, the others only need a flush */\n"
+     "\tif (finish)\n\t\tglFinish();\n\telse\n\t\tglFlush();\n"),
+    ("\t\t}\n\n\t\tq2xrFramebuffer_Release(fb);\n",
+     "\t\t}\n\n\t\tq2xrFramebuffer_Release(fb, eye == eyeCount - 1);\n"),
+    ("\t\tgl.BindFramebuffer(GL_FRAMEBUFFER, 0);\n\t\tq2xrFramebuffer_Release(fb);\n",
+     "\t\tgl.BindFramebuffer(GL_FRAMEBUFFER, 0);\n\t\tq2xrFramebuffer_Release(fb, true);\n"),
     # one-time log of both eye poses/FOVs, to compare against the fixed-IPD stereo the renderer uses
     ("\t\t\t&viewCount, gApp.Views));\n",
      "\t\t\t&viewCount, gApp.Views));\n\n"

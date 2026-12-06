@@ -53,7 +53,8 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 | Script | What it does |
 |---|---|
 | [q2_port.py](quake2-vr/q2_port.py) | **GPL.** Idempotent Linux patches for Quake-II-PCVR: Xlib/GLX OpenXR binding, VR bring-up and frame loop in the Unix main, glFinish before swapchain release. |
-| [q2_build.sh](quake2-vr/q2_build.sh) | cmake/ninja build with `-Wl,-Bsymbolic` on the modules and SteamVR's loader. |
+| [q2_frame_fixes.py](quake2-vr/q2_frame_fixes.py) | **GPL.** Idempotent Frame fixes after q2_port.py: double-wide swapchain, per-eye vertical HUD alignment, MSAA clamp, stick weapon switching, rsqrt rename. |
+| [q2_build.sh](quake2-vr/q2_build.sh) | cmake/ninja build with `-Wl,-Bsymbolic` on the modules and SteamVR's loader; runs both patch scripts and finds OpenXR headers. |
 | [q2_binding.py](quake2-vr/q2_binding.py) | Writes and selects the Frame layout as a SteamVR OpenXR binding. |
 | [q2vr_frame_binding.json](quake2-vr/q2vr_frame_binding.json) | The resulting binding. |
 | [q2vr-run.sh](quake2-vr/q2vr-run.sh) | Launch wrapper. |
