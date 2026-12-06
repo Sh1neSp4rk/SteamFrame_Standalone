@@ -70,12 +70,12 @@ Run with the game closed, then restart vrserver so it rereads the settings. The 
 ssh frame "python3 ~/PCVR/bin/d3_frame_binding.py"
 ```
 
-Layout v2:
+**What is actually in effect (found 2026-12-05).** The game reads and rewrites the button cfg in its save path, `~/.doom3bfgvr/Fully Possessed/vr_openvr.cfg`, which shadows the game-folder copy written above. So the buttons are the mod's own defaults (`vr_openvr_default.cfg`) on top of the binding, with one change: jump and crouch were swapped on 2026-12-05 to the [standard](../../FRAME-LAYOUT.md) (left trigger `JOY40` crouch, left bumper `JOY33` jump), with [frame_jumpcrouch.py](../../scripts/frame-layout/frame_jumpcrouch.py), which can swap them back. Close the game before editing that file.
 
-- Left: stick move, stick click sprint (`_speed`), trigger flashlight (`_impulse16`), bumper jump (`_moveup`), d-pad down main menu (`_impulse40`, Escape, which the mod only sent on Windows). Grip unused.
-- Right: trigger fire (`_attack`), stick left/right snap turn (`_impulse35`/`_impulse34`), stick up/down next and previous weapon (`_impulse14`/`_impulse15`) with hysteresis, stick click recenter (`_impulse32`), A crouch hold (`_movedown`), B reload (`_impulse13`), bumper PDA (`_impulse19`). Grip unused.
+- Left: stick move, trigger crouch, bumper jump, stick click flashlight, d-pad down PDA.
+- Right: trigger fire, bumper reload, B main menu, stick left/right snap turn, up/down weapons, stick click teleport.
 
-Deviations from the [standard layout](../../FRAME-LAYOUT.md): left trigger is flashlight rather than the secondary slot; the main menu is on the left d-pad down, not the menu button (predates the menu-button rule); right bumper is PDA; X and Y are unbound; grips unused.
+The layout `d3_frame_binding.py` writes into the game-folder cfg (left trigger flashlight, left bumper jump, right A crouch, right bumper PDA) is not in effect; making it so means writing the save-path file instead. Not re-checked button by button in play.
 
 Layout v1, for the record: left grip crouch, left bumper previous weapon, right A jump, right grip PDA. Replaced on 2026-10-21 because the grips kept firing from holding the controller.
 

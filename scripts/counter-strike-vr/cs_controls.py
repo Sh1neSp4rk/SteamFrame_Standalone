@@ -16,7 +16,7 @@ Layout (user rules: L bumper jump, L trigger crouch, R trigger fire, R bumper se
          Y drop weapon, stick left/right snap turn, up/down weapons, stick click flashlight, menu = menu.
          Grip (80%) last weapon.
   Left:  trigger crouch, bumper jump, stick move, stick click night vision, view = scoreboard, grip (80%) walk (hold),
-         d-pad up/down primary/secondary ammo, left spray, right team menu (tap: the Frame d-pad repeats when held).
+         d-pad up autobuy (autobuy.txt), down rebuy (last round's gear), left spray, right team menu (tap: the Frame d-pad repeats when held).
 SteamVR must already know every action named here (it learns them from the game's suggested bindings): after an engine
 change that adds actions, start the game once so SteamVR picks them up, then run this again.
 """
@@ -58,8 +58,8 @@ sources = [
     btn(R + "y", "button_y"),              # drop
     btn(R + "menu", "menu_action"),        # menu / pause (Escape)
     btn(L + "view", "view_button"),        # scoreboard
-    btn(L + "dpad_up", "dpad_up"),         # primary ammo
-    btn(L + "dpad_down", "dpad_down"),     # secondary ammo
+    btn(L + "dpad_up", "dpad_up"),         # autobuy
+    btn(L + "dpad_down", "dpad_down"),     # rebuy
     btn(L + "dpad_left", "dpad_left"),     # spray
     btn(L + "dpad_right", "dpad_right"),   # team menu
     pull(L + "grip", "grip_left"),         # walk (engine counts 80% as pressed)
@@ -69,7 +69,7 @@ binding = {
     "name": "Counter-Strike VR - Steam Frame layout",
     "description": "R: trigger fire, bumper secondary, A use, B reload, X buy, Y drop, grip last weapon, stick turn/weapons, "
                    "click flashlight, menu. L: trigger crouch, bumper jump, grip walk, stick move, click night vision, "
-                   "view scoreboard, d-pad ammo/ammo/spray/team.",
+                   "view scoreboard, d-pad autobuy/rebuy/spray/team.",
     "controller_type": "frame_controller", "category": "openxr",
     "interaction_profile": "/interaction_profiles/oculus/touch_controller",
     "options": {"mirror_actions": False},
@@ -107,8 +107,8 @@ vr_button_thumbstick_press_left "nightvision"
 vr_button_view "+vr_scoreboard"
 vr_button_grip_left "+speed"
 vr_button_grip_right "lastinv"
-vr_button_dpad_up "buyammo1"
-vr_button_dpad_down "buyammo2"
+vr_button_dpad_up "autobuy"
+vr_button_dpad_down "rebuy"
 vr_button_dpad_left "impulse 201"
 vr_button_dpad_right "chooseteam"
 """

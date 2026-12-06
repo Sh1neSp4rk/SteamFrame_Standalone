@@ -8,8 +8,8 @@ the right *grip* is held (vr_alternate_mappings: the grip is a shift key, stick 
 grips are unbound and right-stick north/south (dpad mode, 75%) presses the legacy right grip instead.
 Frame input       -> legacy (Touch) input  -> GZDoom key   -> action
   right trigger   -> right trigger          RTrigger        +attack
-  left trigger    -> left trigger           LTrigger        +jump
-  left bumper     -> left grip              LShoulder       +crouch
+  left trigger    -> left trigger           LTrigger        +crouch  (jump and crouch: frame_jumpcrouch.py can swap them)
+  left bumper     -> left grip              LShoulder       +jump
   right bumper    -> left A (Touch X)       Pad_X           +altattack (Heretic/Hexen: invuse)
   right A         -> right A                Pad_A           +use (menus: select)
   right B         -> right B (app menu)     Pad_B           Brutal: reload; Heretic/Hexen: invnext; Doom: +use (menus: back)
@@ -71,8 +71,8 @@ cfg = {
  "frame-gz.cfg": """// Steam Frame layout v2 for GZDoomVR: binds shared by every entry (see gz_frame_v2.py)
 vr_alternate_mappings 1
 bind RTrigger +attack
-bind LTrigger +jump
-bind LShoulder +crouch
+bind LTrigger +crouch
+bind LShoulder +jump
 bind Pad_A +use
 bind Pad_Y menu_main
 bind RThumb togglemap

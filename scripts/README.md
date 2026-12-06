@@ -22,6 +22,12 @@ Every script starts with a comment or docstring saying what it does. Python scri
 | [flatvr_setup.sh](common/flatvr_setup.sh) | Applies that split to DUSK, Left 4 Dead 2, Portal 2 and Bendy. |
 | [vr_audit2.py](common/vr_audit2.py) | Audits every VR shortcut for how it depends on a Steam game install: path reference, symlink, hard link, or the game's Proton prefix (which Steam deletes on uninstall). |
 
+## frame-layout/ (`~/PCVR/bin/`)
+
+| Script | What it does |
+|---|---|
+| [frame_jumpcrouch.py](frame-layout/frame_jumpcrouch.py) | One switch for jump and crouch on the left hand across every covered game ([FRAME-LAYOUT.md](../FRAME-LAYOUT.md#swapping-jump-and-crouch)): `bumper` (standard), `trigger` (swapped), `apply` (re-apply after a binding script), no argument for each game's state. Edits game cfgs or OpenXR bindings in place, idempotent, keeps `.bak-jumpcrouch`. |
+
 The OpenXR API layer for Proton games (per-eye quad layers, single interaction profile) lives in [tools/frame-quadfix](../tools/frame-quadfix/); the proxy `openvr_api.dll` and native overlay helper for 32-bit OpenVR games in [tools/far-cry-ovrshim](../tools/far-cry-ovrshim/).
 
 ## Per game

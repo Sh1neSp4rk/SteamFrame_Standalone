@@ -91,13 +91,13 @@ Each entry gets its own Proton prefix, so saves and the ini live under `compatda
 
 ## Controls
 
-Input is the engine's legacy OpenVR input: SteamVR shows the game a simulated Oculus Touch controller and a binding decides which Frame input drives which Touch input. Every entry uses `gzdoomvr_frame_v2_binding.json` plus a small config exec'd from the launch options, both written by [gz_frame_v2.py](../../scripts/gzdoom-vr/gz_frame_v2.py) (layout v2, 2026-12-05):
+Input is the engine's legacy OpenVR input: SteamVR shows the game a simulated Oculus Touch controller and a binding decides which Frame input drives which Touch input. Every entry uses `gzdoomvr_frame_v2_binding.json` plus a small config exec'd from the launch options, both written by [gz_frame_v2.py](../../scripts/gzdoom-vr/gz_frame_v2.py) (layout v2, 2026-12-05; jump and crouch moved to the v3 standard the same day, and [frame_jumpcrouch.py](../../scripts/frame-layout/frame_jumpcrouch.py) can swap them):
 
 | Frame input | Doom | Brutal Doom | Heretic / Hexen |
 |---|---|---|---|
 | Right trigger | Fire | Fire | Fire |
-| Left trigger | Jump | Jump | Jump |
-| Left bumper | Crouch (hold) | Crouch (hold) | Crouch (hold) |
+| Left trigger | Crouch (hold) | Crouch (hold) | Crouch (hold) |
+| Left bumper | Jump | Jump | Jump |
 | Right bumper | Alt-fire | Alt-fire | Use artifact |
 | A | Use (menus: select) | Use | Use |
 | B | Use (menus: back) | Reload | Next artifact |
@@ -113,7 +113,7 @@ Deviations from the [standard layout](../../FRAME-LAYOUT.md): the right stick cl
 
 ## Status and known issues
 
-- Working for all five entries. Layout v2 (2026-12-05) is not yet confirmed in the headset.
+- Working for all five entries. Layout v2 with v3 jump and crouch (2026-12-05) is not yet confirmed in the headset.
 - Heretic shows sprite weapons (no VR model pack).
 - Hexen's 3D weapons are a work-in-progress pack.
 - `xrCreateInstance failed` and the `gameoverlayrenderer.so` LD_PRELOAD error in the logs are harmless.

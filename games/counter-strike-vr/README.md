@@ -90,10 +90,12 @@ On the [standard layout](../../FRAME-LAYOUT.md), using every Frame input.
 | Left | Stick | Move |
 | Left | Stick click | Night vision |
 | Left | View | Scoreboard |
-| Left | D-pad up / down | Primary / secondary ammo |
+| Left | D-pad up / down | Autobuy / rebuy (see Buying below) |
 | Left | D-pad left / right | Spray / team menu |
 
 Tap the d-pad: the Frame repeats a held d-pad (see [KNOWN-ISSUES.md](../../KNOWN-ISSUES.md)).
+
+**Buying (2026-12-05).** The buy menu (X) works with the pointer, but picking through it each round is slow, so the d-pad does it in one tap: up runs `autobuy`, which buys down the list in `cstrike/autobuy.txt` (as shipped: M4A1 / AK-47 / FAMAS / Galil / P90 / MP5, primary and secondary ammo, defuser, Kevlar and helmet; edit the file to taste, for example add `hegren` and `flash` at the end), and down runs `rebuy`, which buys what you had last round (order in `rebuy.txt`). Both only work in a buy zone during buy time. They replaced the separate primary and secondary ammo buttons; autobuy and rebuy buy ammo, and the buy menu still sells it. Not yet tried in play.
 
 ## Status and known issues
 

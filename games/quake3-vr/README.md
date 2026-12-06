@@ -48,12 +48,27 @@ The wrapper runs `./q3vr +set fs_basepath "$PWD" +set fs_homepath "$PWD/home" +s
 
 ## Controls
 
-The port's defaults, judged fine as they are. No Frame binding has been written. See the [standard layout](../../FRAME-LAYOUT.md) for what the other ports use.
+On the [standard layout](../../FRAME-LAYOUT.md) since 2026-11. A source patch (Frame actions for the bumpers, d-pad, view and X, plus zoom) and a Frame OpenXR binding, `~/PCVR/Q3VR-game/q3vr_frame_binding.json`, selected per app; confirmed in the headset.
+
+| Hand | Input | Action |
+|---|---|---|
+| Right | Trigger | Fire |
+| Right | Bumper | Zoom |
+| Right | A | Jump |
+| Right | X / B | Previous / next weapon |
+| Right | Y | Gauntlet |
+| Left | Trigger | Crouch |
+| Left | Bumper | Jump |
+| Left | View | Scoreboard |
+| Left | D-pad left / right | Previous / next weapon |
+| Left | D-pad down / up | Use item / gesture |
+
+Jump and crouch can be swapped with [frame_jumpcrouch.py](../../scripts/frame-layout/frame_jumpcrouch.py).
 
 ## Status and known issues
 
 - Working in VR at 1728x1728 per eye.
-- Controls not converted to the standard layout (not needed so far).
+- Controls on the standard layout (left trigger crouch, left bumper jump), weapons kept on X/B as well.
 
 ## Undo
 
