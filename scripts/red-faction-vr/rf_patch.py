@@ -8,7 +8,7 @@ SRC = os.path.expanduser('~/PCVR/RedFactionVR/src/game_patch/vr')
 
 def patch(rel, old, new, count=1):
     p = os.path.join(SRC, rel); s = open(p).read()
-    if new in s and old not in s: print('  already:', rel, repr(new[:40])); return
+    if new in s: print('  already:', rel, repr(new[:40])); return  # also for insertions whose new text contains old
     if old not in s: sys.exit('PATCH FAILED %s: %r' % (rel, old[:70]))
     open(p, 'w').write(s.replace(old, new, count)); print('  patched:', rel, repr(new[:40]))
 
@@ -59,4 +59,34 @@ patch(V, '            g_previous_laser_toggle_pressed = laser_toggle_pressed;\n'
          '            }\n')
 patch(V, '(g_openxr->is_steamvr_runtime()\n                    ? steamvr_menu_chord_held : input.menu);',
          '(input.menu || steamvr_menu_chord_held); // Frame: a real menu button on SteamVR too')
-print('done')
+
+# --- 2026-12-05: HUD alpha. RF's blend states never write alpha (they emulate X8R8G8B8), so the VR HUD quad
+# kept the clear's alpha 0; it is submitted with SOURCE_ALPHA and SteamVR 2.19.5 drew it fully transparent
+# (October's SteamVR showed it additively). During the HUD pass blend states also write alpha, accumulating
+# coverage, which leaves the HUD premultiplied as OpenXR expects.
+G = '../graphics/d3d11/'
+patch(G + 'gr_d3d11_state.h',
+      '            int key = static_cast<int>(ab);\n            auto it = blend_state_cache_.find(key);',
+      '            int key = static_cast<int>(ab) + (vr_hud_alpha_write ? 1000 : 0);\n            auto it = blend_state_cache_.find(key);')
+patch(G + 'gr_d3d11_state.h',
+      '        ComPtr<ID3D11BlendState> create_blend_state(rf::gr::AlphaBlend ab);\n',
+      '        ComPtr<ID3D11BlendState> create_blend_state(rf::gr::AlphaBlend ab);\n'
+      '    public:\n        static inline bool vr_hud_alpha_write = false; // Frame: VR HUD pass writes alpha\n    private:\n')
+patch(G + 'gr_d3d11_state.cpp',
+      '        switch (ab) {\n            case rf::gr::ALPHA_BLEND_NONE: {',
+      '        if (vr_hud_alpha_write) {\n'
+      '            desc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;\n'
+      '            desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;\n'
+      '            desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;\n'
+      '            desc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;\n'
+      '        }\n'
+      '        switch (ab) {\n            case rf::gr::ALPHA_BLEND_NONE: {')
+patch(G + 'gr_d3d11.cpp',
+      '        constexpr float transparent_black[] = {0.0f, 0.0f, 0.0f, 0.0f};\n        context_->ClearRenderTargetView(render_target_view, transparent_black);\n',
+      '        constexpr float transparent_black[] = {0.0f, 0.0f, 0.0f, 0.0f};\n        context_->ClearRenderTargetView(render_target_view, transparent_black);\n'
+      '        StateManager::vr_hud_alpha_write = true;\n        render_context_->invalidate_mode();\n')
+patch(G + 'gr_d3d11.cpp',
+      '    void Renderer::finish_vr_hud()\n    {\n        dyn_geo_renderer_->flush();\n',
+      '    void Renderer::finish_vr_hud()\n    {\n        dyn_geo_renderer_->flush();\n'
+      '        StateManager::vr_hud_alpha_write = false;\n        render_context_->invalidate_mode();\n')
+print('hud alpha patched')

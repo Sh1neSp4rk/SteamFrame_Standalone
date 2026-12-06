@@ -172,6 +172,11 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Observed:** a menu quad submitted with `XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT` and menu art with partial alpha showed the world through its dark parts (JKXRL's "green screen" menus). SteamVR applies the alpha as the spec says; other runtimes the port was written against evidently did not.
 - **Workaround:** submit the panel opaque.
 
+### SteamVR 2.19.5 honours a zero alpha on quad layers
+
+- **Observed (Red Faction VR, December 2026):** a HUD quad submitted with `XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT` whose texture alpha was zero everywhere (the engine never writes alpha) showed in October and vanished after the SteamVR 2.19.5 update. The colour was intact; only the alpha was zero.
+- **Workaround:** make sure the overlay texture carries real coverage alpha (premultiplied, since no `UNPREMULTIPLIED` flag is set), or submit it opaque.
+
 ### Framebuffer limits
 
 - **Observed:** a 3456x3456 8x multisampled framebuffer cannot be allocated (`VR: incomplete multisample framebuffer`, black screen) in Quake II VR's shipped config. 1728x1728 with 2x MSAA works.

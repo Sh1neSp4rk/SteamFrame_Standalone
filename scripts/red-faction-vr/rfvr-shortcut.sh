@@ -3,7 +3,6 @@
 # Proton prefix so saves/settings are shared with the flat game. touch ~/PCVR/RedFactionVR/debug for a Proton log.
 D="$HOME/PCVR/RedFactionVR"
 export STEAM_COMPAT_DATA_PATH="$HOME/.local/share/Steam/steamapps/compatdata/20530"
-export DISABLE_VULKAN_FDM_INJECTION_LAYER=1   # Valve FDM foveation layer (SteamOS 20261201 loads it into this game); suspected cause of the missing HUD quad
 [ -f "$D/env.test" ] && source "$D/env.test"
 [ -e "$D/debug" ] && export PROTON_LOG=1 PROTON_LOG_DIR="$D/logs" WINEDEBUG="${WINEDEBUG:-+loaddll}"
 mkdir -p "$D/logs"

@@ -75,6 +75,8 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/Quake2VR-game/q
 
 ## Status and known issues
 
+- 2026-12-05, after SteamOS 20261201: right eye wobbly again and the HUD only fused by crossing the eyes. Changed, not yet confirmed in the headset: `vr_mirror 0` (the desktop mirror was copying the right eye, `vr_mirror_eye 1`, the only per-eye difference in the frame loop and the eye that misbehaves; nobody sees the mirror in the headset) and `vr_hud_depth 1.5` (was 0.5 m, arm's length, a hard convergence; the HUD's angular size is unchanged). Both in `baseq2/config.cfg`, backup `config.cfg.bak-20261205`. Ruled out: refresh rate (the compositor switches to the per-app 90 Hz) and `DISABLE_VULKAN_FDM_INJECTION_LAYER` (vrclient.so dlopens `libVkLayer_VALVE_fdm_injection.so` whatever the variable says, also on 2026-11-29).
+
 - Working at 72 Hz with the standard layout.
 - Weapon-wheel icons are blank (no Pillow on the Frame).
 - A black screen on launch means VR setup failed; check `q2vr-last.log` for `VR: incomplete multisample framebuffer` and the supersampling/MSAA values in `baseq2/config.cfg`.
