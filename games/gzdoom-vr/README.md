@@ -59,7 +59,7 @@ Launch options per entry:
 |---|---|
 | Doom VR | `-iwad DOOM2.WAD -file WeaponsForVR.pk3 +vr_mode 10 +exec frame-doom.cfg` |
 | Brutal Doom VR | `-iwad DOOM2.WAD -file brutalv21.pk3 br_vr.pk3 +vr_mode 10 +exec frame-brutal.cfg` |
-| Heretic VR | `-iwad heretic.wad +vr_mode 10 +exec frame-heretic.cfg` |
+| Heretic VR | `-iwad heretic.wad -file HereticVRWeapons.pk3 +vr_mode 10 +exec frame-heretic.cfg` |
 | Hexen VR | `-iwad hexen.wad -file hexen_VR_weapons_Ermac_WIP.pk3 +vr_mode 10 +exec frame-heretic.cfg` |
 | Hexen Deathkings VR | `-iwad hexen.wad -file hexdd.wad hexen_VR_weapons_Ermac_WIP.pk3 +vr_mode 10 +exec frame-heretic.cfg` |
 
@@ -72,6 +72,7 @@ Heretic and Hexen, the MyHouse overlay and the grip binding:
 ```bash
 bash ~/PCVR/bin/hh_setup.sh              # copies the DOS WADs, adds the three shortcuts, sets compat tool and launch options
 bash ~/PCVR/bin/hexw_install.sh          # adds Ermac's Hexen VR weapons pk3 to both Hexen entries
+bash ~/PCVR/bin/hereticw_install.sh      # adds KollegeMostrich's Heretic VR weapons pk3 to Heretic VR (download it by hand first)
 python3 ~/PCVR/bin/make_vrweapons_myhouse.py   # rebuilds ~/PCVR/GZDoomVR/VRWeapons-MyHouse.pk3
 bash ~/PCVR/bin/gz_grip.sh               # writes gzdoomvr_frame_binding.json and selects it for the Heretic/Hexen entries
 python3 ~/PCVR/bin/gz_frame_v2.py        # layout v2: gzdoomvr_frame_v2_binding.json and frame-*.cfg
@@ -116,6 +117,7 @@ Deviations from the [standard layout](../../FRAME-LAYOUT.md): the right stick cl
 - Working for all five entries. Layout v2 with v3 jump and crouch (2026-12-05) is not yet confirmed in the headset.
 - Heretic shows sprite weapons (no VR model pack).
 - Hexen's 3D weapons are a work-in-progress pack.
+- Heretic's 3D weapons (KollegeMostrich's HereticVRWeapons, ModDB, made for QuestZDoom, added 2026-12-05) load without script errors; not yet seen in the headset. The pack also sets its own player class with the stock weapon slots.
 - `xrCreateInstance failed` and the `gameoverlayrenderer.so` LD_PRELOAD error in the logs are harmless.
 
 ## Undo
@@ -137,12 +139,13 @@ rm -rf ~/PCVR/GZDoomVR ~/.local/share/Steam/steamapps/compatdata/{3408293163,350
 - [gzdoomvr_frame_binding.json](../../scripts/gzdoom-vr/gzdoomvr_frame_binding.json): the resulting legacy binding file.
 - [hh_setup.sh](../../scripts/gzdoom-vr/hh_setup.sh): copies the DOS Heretic and Hexen WADs from the rerelease and adds the three shortcuts.
 - [hexw_install.sh](../../scripts/gzdoom-vr/hexw_install.sh): installs Ermac's Hexen VR weapons pk3 and adds it to both Hexen entries.
+- [hereticw_install.sh](../../scripts/gzdoom-vr/hereticw_install.sh): adds KollegeMostrich's Heretic VR weapons pk3 to Heretic VR (ModDB download, size and MD5 in the script).
 - [make_vrweapons_myhouse.py](../../scripts/gzdoom-vr/make_vrweapons_myhouse.py): builds VRWeapons-MyHouse.pk3, the MODELDEF overlay for MyHouse's Smooth* weapon classes.
 - [steam_shortcuts.py](../../scripts/common/steam_shortcuts.py), [steam_eval.py](../../scripts/common/steam_eval.py): shared shortcut and Steam-client helpers.
 
 ## Credits
 
 - gzdoomvr by hh79 (OpenVR fork of GZDoom).
-- Brutal Doom VR weapon models by ajantaju (br_vr). Gun Bonsai by ToxicFrog. Hexen VR weapons by Ermac.
+- Brutal Doom VR weapon models by ajantaju (br_vr). Gun Bonsai by ToxicFrog. Hexen VR weapons by Ermac. Heretic VR weapons by KollegeMostrich.
 - Valve for OpenVR, SteamVR and Proton.
 - This repo holds only scripts and a generated overlay pk3 recipe. No game data, WADs, mods or binaries are included.

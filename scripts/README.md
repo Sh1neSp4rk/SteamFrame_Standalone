@@ -41,6 +41,7 @@ The OpenXR API layer for Proton games (per-eye quad layers, single interaction p
 | [gzdoomvr_frame_binding.json](gzdoom-vr/gzdoomvr_frame_binding.json) | The resulting legacy binding. |
 | [hh_setup.sh](gzdoom-vr/hh_setup.sh) | Copies the DOS WADs from the "Heretic + Hexen" rerelease into the GZDoomVR folder and adds the three shortcuts. |
 | [hexw_install.sh](gzdoom-vr/hexw_install.sh) | Adds Ermac's Hexen VR weapons pk3 to both Hexen entries. |
+| [hereticw_install.sh](gzdoom-vr/hereticw_install.sh) | Adds KollegeMostrich's Heretic VR weapons pk3 (downloaded by hand from ModDB) to the Heretic VR entry. |
 | [make_vrweapons_myhouse.py](gzdoom-vr/make_vrweapons_myhouse.py) | Generates a MODELDEF overlay so MyHouse's renamed weapon classes get the WeaponsForVR 3D models. |
 
 ### quake-team-beef ([games/quake-team-beef](../games/quake-team-beef/))
