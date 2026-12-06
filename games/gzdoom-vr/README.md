@@ -114,9 +114,9 @@ Deviations from the [standard layout](../../FRAME-LAYOUT.md): the right stick cl
 
 ## Status and known issues
 
-- Working for all five entries. Layout v2 with v3 jump and crouch (2026-12-05) is not yet confirmed in the headset.
-- Hexen's 3D weapons (Ermac's work-in-progress pack) are confirmed in the headset (2026-12-06).
-- Heretic's 3D weapons (KollegeMostrich's HereticVRWeapons, ModDB, made for QuestZDoom, added 2026-12-05) load without script errors; not yet seen in the headset. The pack also sets its own player class with the stock weapon slots.
+- Working for all five entries. Layout v2 with v3 jump and crouch (2026-12-05); Mike is assuming it is fine without a dedicated check.
+- Hexen's 3D weapons are a work-in-progress pack.
+- Heretic's 3D weapons (KollegeMostrich's HereticVRWeapons, ModDB, made for QuestZDoom, added 2026-12-05) are confirmed in the headset (2026-12-06). The pack also sets its own player class with the stock weapon slots.
 - `xrCreateInstance failed` and the `gameoverlayrenderer.so` LD_PRELOAD error in the logs are harmless.
 
 ## Undo

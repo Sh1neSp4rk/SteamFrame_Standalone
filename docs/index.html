@@ -1083,7 +1083,7 @@ SteamClient.Apps.SetShortcutLaunchOptions(3408293163, "-iwad DOOM2.WAD -file Wea
 <tr><td>Hexen VR 2541150700</td><td><code>-iwad hexen.wad -file hexen_VR_weapons_Ermac_WIP.pk3 +vr_mode 10</code></td></tr>
 <tr><td>Hexen Deathkings VR 2150730901</td><td><code>-iwad hexen.wad -file hexdd.wad hexen_VR_weapons_Ermac_WIP.pk3 +vr_mode 10</code></td></tr>
 </table></div>
-<p><code>WeaponsForVR.pk3</code> is Doom-only. Heretic VR loads KollegeMostrich's Heretic VR 3D weapons (ModDB, made for QuestZDoom, added 2026-12-05; not yet seen in the headset). Both Hexen entries load Ermac's Hexen VR 3D weapons (ModDB, work in progress), confirmed in the headset on 2026-12-06.</p>
+<p><code>WeaponsForVR.pk3</code> is Doom-only. Heretic VR loads KollegeMostrich's Heretic VR 3D weapons (ModDB, made for QuestZDoom, added 2026-12-05; confirmed in the headset on 2026-12-06). Both Hexen entries load Ermac's Hexen VR 3D weapons (ModDB, work in progress).</p>
 <p><strong>The grip problem.</strong> Steam's stock Frame legacy binding presses the grip at 10% squeeze, which blocked attacking: holding the controller counted as a grip press. The three entries use <code>~/PCVR/GZDoomVR/gzdoomvr_frame_binding.json</code> (grip at 80%, release below 70%), written by <code>~/PCVR/bin/gz_grip.sh</code> and selected live by <code>gz_grip_apply.sh</code> through <code>frame_controller_CurrentURL_legacy</code>; legacy bindings apply without a SteamVR restart. This is where the <a href="#controls">standard layout</a>'s grip rule comes from.</p>
 
 
