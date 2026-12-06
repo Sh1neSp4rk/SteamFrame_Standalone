@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# License note: the replacement source fragments in this file derive from CactusVRStudios/alpinefactionVR (MPL-2.0)
-# and are offered under that same license. The rest of this repository is MIT (see LICENSE).
 """Frame patches for alpinefactionVR (game_patch/vr): jump/crouch/reload/flashlight/menu/alt-fire actions accept either
 hand, and the menu action pauses even on SteamVR (the reload+crouch chord keeps working). Idempotent."""
 import os, re, sys
@@ -90,3 +88,34 @@ patch(G + 'gr_d3d11.cpp',
       '    void Renderer::finish_vr_hud()\n    {\n        dyn_geo_renderer_->flush();\n'
       '        StateManager::vr_hud_alpha_write = false;\n        render_context_->invalidate_mode();\n')
 print('hud alpha patched')
+# --- 2026-12-05 (b): HUD tighter. Upstream 2.75 m wide at 2.4 m spans ~60 deg and reaches into the periphery;
+# 2.1 m spans ~47 deg.
+patch(X, '        constexpr float hud_width_m = 2.75f;', '        constexpr float hud_width_m = 2.1f; // Frame: was 2.75 (~60 deg), now ~47 deg')
+# --- 2026-12-05 (b): sound listener follows the head. RF hands snd_update_sounds the body camera, so turning
+# the head never changed where sounds came from.
+patch('vr.h', '    [[nodiscard]] bool is_primary_trigger_active();\n}',
+      '    [[nodiscard]] bool is_primary_trigger_active();\n'
+      '    // Frame: tracked head pose in RF world space, for the sound listener.\n'
+      '    [[nodiscard]] bool get_head_listener_pose(rf::Vector3& position, rf::Matrix3& orientation);\n}')
+patch('vr.cpp', '    bool is_primary_trigger_active()\n    {\n',
+      '    bool get_head_listener_pose(rf::Vector3& position, rf::Matrix3& orientation)\n    {\n'
+      '#ifdef AF_ENABLE_OPENXR\n        if (!g_head_pose_valid) {\n            return false;\n        }\n'
+      '        position = g_head_position;\n        orientation = g_head_orientation;\n        return true;\n'
+      '#else\n        (void)position;\n        (void)orientation;\n        return false;\n#endif\n    }\n\n'
+      '    bool is_primary_trigger_active()\n    {\n')
+S = '../sound/sound.cpp'
+patch(S, '#include "sound.h"\n', '#include "sound.h"\n#include "../vr/vr.h"\n')
+patch(S, '    [](const rf::Vector3& camera_pos, const rf::Vector3& camera_vel, const rf::Matrix3& camera_orient) {\n        if (is_headless_mode()) {',
+      '    [](const rf::Vector3& camera_pos_in, const rf::Vector3& camera_vel, const rf::Matrix3& camera_orient_in) {\n'
+      '        rf::Vector3 camera_pos = camera_pos_in;\n        rf::Matrix3 camera_orient = camera_orient_in;\n'
+      '        (void)afvr::get_head_listener_pose(camera_pos, camera_orient); // Frame: listener follows the head\n'
+      '        if (is_headless_mode()) {')
+print('hud size + head listener patched')
+# --- 2026-12-05 (b): no DirectSound3D. Wine's DS3D pans by the angle to the listener's left vector and negates it
+# for sources below ear level, which clamps them hard left: enemy dialogue only in the left ear. Off, RF pans in
+# software from sound_listener_rvec (now the head), a path Alpine already supports.
+patch('../sound/sound_ds.cpp', '        auto& ds_use_eax = addr_as_ref<bool>(0x01AD751C);\n        xlog::info("DirectSound3D: {}", ds_use_ds3d);',
+      '        auto& ds_use_eax = addr_as_ref<bool>(0x01AD751C);\n'
+      '        ds_use_ds3d = false; // Frame: Wine DS3D pans sources below ear level hard left\n'
+      '        xlog::info("DirectSound3D: {}", ds_use_ds3d);')
+print('ds3d off patched')

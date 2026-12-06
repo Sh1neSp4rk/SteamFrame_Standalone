@@ -263,6 +263,11 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Observed:** Halo MCC's Steam install script runs the Easy Anti-Cheat setup, whose bundled Visual C++ redistributable writes Microsoft x86-64 runtime DLLs into `system32`. Wine then cannot boot the prefix (`Loading library ucrtbase.dll ... failed (error c000007b)`), and every launch dies in three seconds. "Verify integrity" can reapply it.
 - **Who:** Valve (Proton on ARM64 should protect its ARM64 system DLLs from x86-64 redistributables).
 
+### Wine's DirectSound3D pans sources below ear level hard left
+
+- **Observed (Red Faction, Proton Experimental ARM64):** with DirectSound3D on, enemy dialogue came only from the left ear and nothing was directional. Wine pans a 3D buffer by the angle between the listener's left vector and the source and negates that angle when the source is below the listener, which clamps the pan to full left; voices are emitted below the camera. Reasoned from Wine's pan code, not traced.
+- **Workaround:** turn DS3D off so the game pans in software (Red Faction: `rf_patch.py` clears the DS3D flag after device init). Who: Wine (`dlls/dsound/sound3d.c`).
+
 ### Wine's built-in d3dcompiler_47 rejects SV_ClipDistance
 
 - **Observed:** a game that compiles HLSL at runtime through `d3dcompiler_47` (Unreal Revived's D3D12 renderer, `Scene.vert`) gets a failed compile from Wine's built-in vkd3d-shader on `SV_ClipDistance`, then crashes dereferencing the missing shader right after the VR session begins.

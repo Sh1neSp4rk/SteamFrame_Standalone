@@ -75,7 +75,11 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/Quake2VR-game/q
 
 ## Status and known issues
 
-- 2026-12-05, after SteamOS 20261201: right eye wobbly again and the HUD only fused by crossing the eyes. Changed, not yet confirmed in the headset: `vr_mirror 0` (the desktop mirror was copying the right eye, `vr_mirror_eye 1`, the only per-eye difference in the frame loop and the eye that misbehaves; nobody sees the mirror in the headset) and `vr_hud_depth 1.5` (was 0.5 m, arm's length, a hard convergence; the HUD's angular size is unchanged). Both in `baseq2/config.cfg`, backup `config.cfg.bak-20261205`. Ruled out: refresh rate (the compositor switches to the per-app 90 Hz) and `DISABLE_VULKAN_FDM_INJECTION_LAYER` (vrclient.so dlopens `libVkLayer_VALVE_fdm_injection.so` whatever the variable says, also on 2026-11-29).
+- 2026-12-05, after SteamOS 20261201: right eye wobbly again and the HUD only fused by crossing the eyes.
+  - HUD: `vr_hud_depth 1.5` in `baseq2/config.cfg` (was 0.5 m, arm's length, a hard convergence; angular size unchanged). Backup `config.cfg.bak-20261205`. Fine in the headset.
+  - Right eye: turning the desktop mirror off did not help and was put back (`vr_mirror 2`).
+  - Ruled out: refresh rate (the compositor switches to the per-app 90 Hz); per-eye simulation (the client simulates once in `Qcommon_BeginFrame`, each eye only renders); eye buffer size (both 1728x1728); eye separation (fixed 65 mm against a measured 64.8 mm).
+  - Current suspect, not yet confirmed in the headset: Valve's FDM foveation layer. `DISABLE_VULKAN_FDM_INJECTION_LAYER` only drops its OpenXR manifest; vrclient.so still maps `libVkLayer_VALVE_fdm_injection.so` into quake2 (checked in `/proc/<pid>/maps`). The layer expects one 2-layer swapchain (`fdm_injection_WantsArrayTextures`, per-eye `calc_offset`), while this port has one swapchain per eye, so the right eye plausibly gets the left eye's foveation. `q2vr-run.sh` now sets `FDM_DEBUG=disable_layered,disable_offsets LAYERED=0` (option names from the library's strings; the layer prints nothing, so the effect can only be seen in the headset). If that does nothing, the next step is a single array swapchain in `vr_surface.c`.
 
 - Working at 72 Hz with the standard layout.
 - Weapon-wheel icons are blank (no Pillow on the Frame).
