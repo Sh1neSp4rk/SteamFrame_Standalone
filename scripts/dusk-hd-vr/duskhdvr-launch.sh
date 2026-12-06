@@ -15,6 +15,11 @@ if [ -e "$D/rawlist" ]; then
   # Proton shlex-splits this and needs an absolute first word.
   export PROTON_REMOTE_DEBUG_CMD="$D/framepad/out/rawlist.exe"
 fi
+# Steam (Dec 2026 client) claims uinput_pad as a physical pad for Steam Input and Proton then shows the game
+# only Steam's virtual pad (28de:11ff), which goes quiet in VR. Hide that one and let ours through.
+echo "steam env: IGNORE=$SDL_GAMECONTROLLER_IGNORE_DEVICES EXCEPT=$SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT ALLOW=$SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD" > "$D/sdl-env.txt"
+unset SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT
+export SDL_GAMECONTROLLER_IGNORE_DEVICES=0x28de/0x11ff SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=0
 SHM="$HOME/.local/share/Steam/steamapps/compatdata/519860/pfx/drive_c/users/steamuser/framepad.shm"
 [ -x "$D/framepad/out/uinput_pad" ] && setsid "$D/framepad/out/uinput_pad" $$ "$SHM" > "$D/uinput_pad.log" 2>&1 < /dev/null &
 args=("${@/common\/Dusk\/Dusk.exe/common/Dusk/DLC/DUSK HD/Dusk.exe}")

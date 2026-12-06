@@ -54,7 +54,7 @@ ssh frame "bash ~/PCVR/L4D2VR/l4d2_res.sh"     # steam.app.550/resolutionOverrid
 Launch options on Left 4 Dead 2 550, as set by `l4d2_setup.sh`:
 
 ```
-WINEDLLOVERRIDES="d3d9=n,b" %command% -insecure -dx9 -window -w 1280 -h 720 +mat_motion_blur_percent_of_screen_max 0 +crosshair 0 +mat_queue_mode 0 +mat_vsync 0 +mat_antialias 0 +mat_grain_scale_override 0
+WINEDLLOVERRIDES="d3d9=n,b" %command% -insecure -nojoy -dx9 -window -w 1280 -h 720 +mat_motion_blur_percent_of_screen_max 0 +crosshair 0 +mat_queue_mode 0 +mat_vsync 0 +mat_antialias 0 +mat_grain_scale_override 0
 ```
 
 During troubleshooting the line was prefixed with `PROTON_LOG=1 WINEDEBUG=+loaddll`; that was dropped once stable. The flat library entry goes through `~/PCVR/bin/flatvr-launch.sh` and only runs the mod when `-frame-vr` is on the command line. Expect about three minutes from launch to the menu.

@@ -238,6 +238,12 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Observed:** a Rewired-based Unity game (Circuit Superstars VR) loads Wine's own `xinput1_4.dll`, where Steam Input's virtual pad for the shortcut enumerates first, so a second pad provided through an `xinput1_3.dll` shim (Unity's native layer) lands in slot 1 and the game seats the player at pad 2. Steam Input's pad also goes quiet once SteamVR takes the Frame controllers.
 - **Workaround:** serve the shim under every XInput name (`xinput1_1`, `xinput1_2`, `xinput1_3`, `xinput1_4`, `xinput9_1_0`) with matching `WINEDLLOVERRIDES`, so the game sees one pad in slot 0 ([cs_xinput14.sh](scripts/circuit-superstars-vr/cs_xinput14.sh)).
 
+### Steam hides a mod's virtual Xbox pad and shows the game its own silent one
+
+- **Observed (Steam client, December 2026):** a launch wrapper that creates a uinput Xbox 360 pad (045e:028e) for the game to read (DUSK HD VR's `uinput_pad`) gets claimed by Steam Input as a physical controller. Steam's `SDL_GAMECONTROLLER_IGNORE_DEVICES` list, passed to the game, includes 045e:028e, so Proton shows the game only Steam Input's virtual pad (28de:11ff), which goes quiet once SteamVR has the Frame controllers. The game sees a controller and gets no input. Raw input in the prefix showed `HID#VID_045E&PID_028E&IG_00#045E&028E&00000000000011FF28DE` (Steam's pad) and not the mod's.
+- **Workaround:** in the wrapper, `export SDL_GAMECONTROLLER_IGNORE_DEVICES=0x28de/0x11ff SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=0` and unset `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT`; the prefix then lists the mod's pad instead ([duskhdvr-launch.sh](scripts/dusk-hd-vr/duskhdvr-launch.sh)).
+- **Related, Source engine:** with Steam's virtual pad present, Left 4 Dead 2 had `joystick 1` set and waited for a pad button on its first dialog; `-nojoy` on the VR launch line keeps it on mouse and keyboard menus, which the VR mod drives.
+
 ### UnityVR_Bepinex mods without a VR-to-pad bridge
 
 - **Observed:** older UnityVR_Bepinex cores have no `vrControllersSupport`; a mod built on one (Circuit Superstars VR) is gamepad-only and gets no input from the Frame controllers once SteamVR owns them. A BepInEx plugin that copies the mod's SteamVR action set onto a ViGEm pad every frame bridges it ([FrameVR_CS.cs](scripts/circuit-superstars-vr/FrameVR_CS.cs)). The mod's `UpdateSpeedHaptics` also throws a NullReferenceException every frame without a bHaptics vest; log noise only.

@@ -1,4 +1,4 @@
-# GZDoom VR: Doom, Brutal Doom, MyHouse, Gun Bonsai, Heretic, Hexen
+# GZDoom VR: Doom, Brutal Doom, Heretic, Hexen
 
 **Status:** Working. The OpenVR fork of GZDoom runs under Proton on the Frame; seven non-Steam shortcuts share one install and differ only in launch options.
 
@@ -30,7 +30,7 @@ The engine's bundled WeaponsForVR.pk3 and laser-sight.pk3 give the classic Doom 
 
 - **Grip.** The three Heretic and Hexen entries use `~/PCVR/GZDoomVR/gzdoomvr_frame_binding.json`, a copy of Steam's stock Frame legacy binding with the grip press raised to 80% (`click_activate_threshold 0.8`) and release below 70% (`click_deactivate_threshold 0.7`). `gz_grip.sh` writes it and selects it per app through `frame_controller_CurrentURL_legacy`. Legacy bindings apply without a SteamVR restart.
 - **Compat tool.** Set it again a moment later and verify with `grep -A3 '"<appid>"' ~/.local/share/Steam/config/config.vdf`.
-- **Weapon switch and reload (2026-12-05).** gzdoomvr's default binds leave the right stick's up/down (`RStickUp`, `RStickDown`) unbound, and Brutal Doom's reload is a keyboard-only bind (R). `gz_frame_files.py` writes `frame-doom.cfg` (right stick up/down = previous/next weapon) and `frame-brutal.cfg` (the same plus `bind Pad_X reload`) next to the exe; the Doom launch options end in `+exec frame-doom.cfg`, Brutal Doom's in `+exec frame-brutal.cfg`. It also writes `gzdoomvr_brutal_frame_binding.json`: the 80% grip binding with right B sent to Touch X (`Pad_X`, so B reloads) and the left bumper sent to Touch B (jump). All four Doom entries now use a grip-80% binding, not Steam's stock one. The game's own defaults stay as they are; only SteamVR's binding and a few game binds for functions that had no button change.
+python3 ~/PCVR/bin/gz_frame_v2.py        # layout v2: gzdoomvr_frame_v2_binding.json and frame-*.cfg
 - **First launch after a Proton update looks hung.** Proton rebuilds each shortcut's prefix on the first start after it updates, which takes over 30 seconds under FEX before the engine appears. Wait it out; stopping it then just repeats the rebuild next time.
 - **Launch options.** Stop the entry first; verify with `grep -a` on `userdata/*/config/shortcuts.vdf`.
 - **Brutal Doom.** Use brutalv21.pk3.
@@ -43,7 +43,7 @@ The scripts live in this repo under `scripts/gzdoom-vr/` and are copied to `~/PC
 
 On the PC: fetch `gzdoomvr-4-13-2-2.zip` from the gzdoomvr GitHub releases, br_vr RC2 (repackaged as br_vr.pk3) and Gun Bonsai 0.10.6. `scp` the engine folder, the IWADs and the pk3s into `~/PCVR/GZDoomVR/` on the headset.
 
-Add each entry as a non-Steam shortcut over the Steam debug port (this also sets the VR flag and a "PC VR ports" collection), then the compat tool and launch options:
+Add each entry as a non-Steam shortcut over the Steam debug port (this also sets the VR flag and a "VR Mods" collection), then the compat tool and launch options:
 
 ```bash
 python3 ~/PCVR/bin/steam_shortcuts.py add "Doom VR" /home/steamos/PCVR/GZDoomVR/gzdoomvr.exe /home/steamos/PCVR/GZDoomVR
@@ -59,11 +59,11 @@ Launch options per entry:
 |---|---|
 | Doom VR | `-iwad DOOM2.WAD -file WeaponsForVR.pk3 +vr_mode 10 +exec frame-doom.cfg` |
 | Brutal Doom VR | `-iwad DOOM2.WAD -file brutalv21.pk3 br_vr.pk3 +vr_mode 10 +exec frame-brutal.cfg` |
-| MyHouse VR | `-iwad DOOM2.WAD -file WeaponsForVR.pk3 myhouse.pk3 VRWeapons-MyHouse.pk3 +vr_mode 10 +exec frame-doom.cfg` |
-| Doom VR (Gun Bonsai) | `-iwad DOOM2.WAD -file WeaponsForVR.pk3 GunBonsai-0.10.6.pk3 +vr_mode 10 +exec frame-doom.cfg` |
-| Heretic VR | `-iwad heretic.wad +vr_mode 10` |
-| Hexen VR | `-iwad hexen.wad -file hexen_VR_weapons_Ermac_WIP.pk3 +vr_mode 10` |
-| Hexen Deathkings VR | `-iwad hexen.wad -file hexdd.wad hexen_VR_weapons_Ermac_WIP.pk3 +vr_mode 10` |
+| Heretic VR | `-iwad heretic.wad +vr_mode 10 +exec frame-heretic.cfg` |
+| Hexen VR | `-iwad hexen.wad -file hexen_VR_weapons_Ermac_WIP.pk3 +vr_mode 10 +exec frame-heretic.cfg` |
+| Hexen Deathkings VR | `-iwad hexen.wad -file hexdd.wad hexen_VR_weapons_Ermac_WIP.pk3 +vr_mode 10 +exec frame-heretic.cfg` |
+
+MyHouse VR and Doom VR (Gun Bonsai) were removed from the Frame on 2026-12-05 at the owner's request (shortcuts, pk3s, prefixes and art). Their launch options were `-iwad DOOM2.WAD -file WeaponsForVR.pk3 myhouse.pk3 VRWeapons-MyHouse.pk3 +vr_mode 10` and `-iwad DOOM2.WAD -file WeaponsForVR.pk3 GunBonsai-0.10.6.pk3 +vr_mode 10`; the MyHouse sections below still describe how to rebuild them.
 
 Swap the IWAD or add mods per entry, for example `-iwad doom.wad -file WeaponsForVR.pk3 sigil.wad +vr_mode 10`.
 
@@ -74,7 +74,7 @@ bash ~/PCVR/bin/hh_setup.sh              # copies the DOS WADs, adds the three s
 bash ~/PCVR/bin/hexw_install.sh          # adds Ermac's Hexen VR weapons pk3 to both Hexen entries
 python3 ~/PCVR/bin/make_vrweapons_myhouse.py   # rebuilds ~/PCVR/GZDoomVR/VRWeapons-MyHouse.pk3
 bash ~/PCVR/bin/gz_grip.sh               # writes gzdoomvr_frame_binding.json and selects it for the Heretic/Hexen entries
-python3 ~/PCVR/bin/gz_frame_files.py     # frame-doom.cfg, frame-brutal.cfg, gzdoomvr_brutal_frame_binding.json
+python3 ~/PCVR/bin/gz_frame_v2.py        # layout v2: gzdoomvr_frame_v2_binding.json and frame-*.cfg
 # select per app (Doom entries: gzdoomvr_frame_binding.json; Brutal Doom: gzdoomvr_brutal_frame_binding.json)
 /opt/steamvr/bin/linuxarm64/vrcmd --set-settings-string steam.app.<id>.frame_controller_CurrentURL_legacy file://$HOME/PCVR/GZDoomVR/<binding>.json
 ```
@@ -91,14 +91,29 @@ Each entry gets its own Proton prefix, so saves and the ini live under `compatda
 
 ## Controls
 
-Input is the engine's legacy OpenVR input ("app appears to be using legacy input" in the vrclient log); the Frame controllers work with it. Doom VR, Gun Bonsai, MyHouse, Heretic and Hexen use `gzdoomvr_frame_binding.json`: Steam's stock Frame legacy layout with the grip press raised to 80% and release below 70%. Brutal Doom uses `gzdoomvr_brutal_frame_binding.json` (B reload, left bumper jump). On every Doom entry the right stick's up/down switches weapons (`frame-doom.cfg`); this has not yet been confirmed in the headset.
+Input is the engine's legacy OpenVR input: SteamVR shows the game a simulated Oculus Touch controller and a binding decides which Frame input drives which Touch input. Every entry uses `gzdoomvr_frame_v2_binding.json` plus a small config exec'd from the launch options, both written by [gz_frame_v2.py](../../scripts/gzdoom-vr/gz_frame_v2.py) (layout v2, 2026-12-05):
 
-Deviations from the [standard layout](../../FRAME-LAYOUT.md): the whole layout is still Steam's stock one, not the standard layout; only the grip threshold has been brought in line. Gun Bonsai's options live under Options > Full Options Menu; move its HUD with the sliders there if it is off-screen in VR. MyHouse replaces MAP01, so start a New Game.
+| Frame input | Doom | Brutal Doom | Heretic / Hexen |
+|---|---|---|---|
+| Right trigger | Fire | Fire | Fire |
+| Left trigger | Jump | Jump | Jump |
+| Left bumper | Crouch (hold) | Crouch (hold) | Crouch (hold) |
+| Right bumper | Alt-fire | Alt-fire | Use artifact |
+| A | Use (menus: select) | Use | Use |
+| B | Use (menus: back) | Reload | Next artifact |
+| Right stick up / down | Previous / next weapon | same | same |
+| Right stick left / right | Snap turn | same | same |
+| Left stick / click | Move / run | same | same |
+| Menu | Main menu | same | same |
+| View | Automap | same | same |
+
+**Why the binding is unusual:** GZDoomVR treats the right grip as a shift key (`vr_alternate_mappings`): the right stick only switches weapons while the grip is held past a 0.9 stick deflection, and with the grip held A and B become their `_ALT` keys (the stock "grip + A" menu). Binding `RStickUp`/`RStickDown` does nothing, because the engine never sends those for the VR stick. So the binding leaves both physical grips unbound and presses the simulated right grip from the right stick's north and south (dpad mode, 75%); pushing the stick up or down then switches weapons with no grip held. All the game-side binds are ordinary `bind` lines in `frame-gz.cfg`, `frame-doom.cfg`, `frame-brutal.cfg` and `frame-heretic.cfg`.
+
+Deviations from the [standard layout](../../FRAME-LAYOUT.md): the right stick click is unbound (GZDoomVR has no recenter command); X, Y and the left d-pad are unbound (the simulated Touch controller has only nine inputs left once the grip is the weapon shift).
 
 ## Status and known issues
 
-- Working for all seven entries.
-- MyHouse VR weapon models show a static ready pose, not the smooth animations.
+- Working for all five entries. Layout v2 (2026-12-05) is not yet confirmed in the headset.
 - Heretic shows sprite weapons (no VR model pack).
 - Hexen's 3D weapons are a work-in-progress pack.
 - `xrCreateInstance failed` and the `gameoverlayrenderer.so` LD_PRELOAD error in the logs are harmless.

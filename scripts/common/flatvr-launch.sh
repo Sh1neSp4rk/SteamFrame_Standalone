@@ -18,7 +18,7 @@ case "$game" in
   l4d2)   # VR: the mod's d3d9.dll on the DX9 renderer; flat: the game's own Vulkan renderer never loads it
     if [ $vr = 1 ]; then
       export WINEDLLOVERRIDES="d3d9=n,b"
-      exec "${args[@]}" -insecure -dx9 -window -w 1280 -h 720 +mat_motion_blur_percent_of_screen_max 0 +crosshair 0 \
+      exec "${args[@]}" -insecure -nojoy -dx9 -window -w 1280 -h 720 +mat_motion_blur_percent_of_screen_max 0 +crosshair 0 \
            +mat_queue_mode 0 +mat_vsync 0 +mat_antialias 0 +mat_grain_scale_override 0
     fi
     exec "${args[@]}" ;;

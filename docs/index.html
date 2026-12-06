@@ -298,7 +298,7 @@ ssh frame 'python3 ~/PCVR/bin/steam_eval.py "SteamClient.Apps.TerminateApp(96393
 <p>Everything sideloaded lives under <code>~/PCVR/</code>: one folder per port's source and build, one <code>&lt;Port&gt;-game</code> folder per playable install, and <code>README.txt</code> as the running log. The helpers below are what the port pages use.</p>
 <div class="tablewrap"><table>
 <tr><th>Script</th><th>What it does</th></tr>
-<tr><td><code>steam_shortcuts.py add|list|remove|stop|gameid</code></td><td>Adds a non-Steam shortcut through the client's debug port with the VR flag set and a "PC VR ports" collection; <code>gameid</code> turns an appid into the id <code>steam://rungameid/</code> wants.</td></tr>
+<tr><td><code>steam_shortcuts.py add|list|remove|stop|gameid</code></td><td>Adds a non-Steam shortcut through the client's debug port with the VR flag set and a "VR Mods" collection; <code>gameid</code> turns an appid into the id <code>steam://rungameid/</code> wants.</td></tr>
 <tr><td><code>steam_eval.py "&lt;js&gt;"</code></td><td>Runs JavaScript in the Steam client: launch options, compat tools (<code>SpecifyCompatTool(id, "proton-experimental-arm64")</code>), artwork, starting and stopping games.</td></tr>
 <tr><td><code>apply_art.py &lt;dir&gt;</code></td><td>Applies <code>&lt;id&gt;p.png</code>, <code>&lt;id&gt;.png</code>, <code>&lt;id&gt;_hero.png</code>, <code>&lt;id&gt;_logo.png</code> as a game's library art without restarting Steam (<a href="#library">Library entries and art</a>).</td></tr>
 <tr><td><code>vrsettings_bind.py &lt;appkey&gt; legacy|openxr|steamvrinput &lt;binding.json&gt;</code></td><td>Selects a SteamVR controller binding for an app by writing <code>steamvr.vrsettings</code>. <code>vrcmd --set-settings-string</code> neither persists nor applies on the Frame.</td></tr>
@@ -1044,7 +1044,7 @@ rm -r ~/.local/share/xr_fovfix</code></pre>
 <ol>
 <li>On the PC, fetch the engine release zip from the gzdoomvr GitHub releases (<code>gzdoomvr-4-13-2-2.zip</code>) and, for Brutal Doom, the VR weapon models from <code>github.com/ajantaju/br_vr</code> (release RC2, repackaged as <code>br_vr.pk3</code>). Gun Bonsai 0.10.6 comes from <code>github.com/ToxicFrog/doom-mods</code>.</li>
 <li><code>scp</code> the engine folder, your IWADs (<code>doom.wad</code>, <code>DOOM2.WAD</code>, <code>PLUTONIA.WAD</code>, <code>TNT.WAD</code>, <code>nerve.wad</code>, <code>masterlevels.wad</code>, <code>sigil.wad</code>, <code>sigil2.wad</code>) and the pk3s into <code>~/PCVR/GZDoomVR/</code> on the headset.</li>
-<li>Add each entry as a non-Steam shortcut. The headset UI can do it, but the helper script in <code>~/PCVR/bin</code> does it over the Steam debug port and also sets the VR flag and a "PC VR ports" collection:
+<li>Add each entry as a non-Steam shortcut. The headset UI can do it, but the helper script in <code>~/PCVR/bin</code> does it over the Steam debug port and also sets the VR flag and a "VR Mods" collection:
 <pre><code>python3 ~/PCVR/bin/steam_shortcuts.py add "Doom VR" /home/steamos/PCVR/GZDoomVR/gzdoomvr.exe /home/steamos/PCVR/GZDoomVR
 python3 ~/PCVR/bin/steam_shortcuts.py list</code></pre></li>
 <li>Set the compat tool to Proton Experimental and the launch options. Via the same debug port (<code>steam_eval.py</code>), or in the headset UI under Properties:

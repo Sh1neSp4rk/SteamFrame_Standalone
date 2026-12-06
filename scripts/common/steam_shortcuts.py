@@ -12,7 +12,7 @@ Adapted from Frame Control's frame/android/steam_shortcuts.py (MIT, (c) 2026 sap
 import base64, json, os, socket, struct, sys, urllib.request
 
 DEVTOOLS = 'http://127.0.0.1:8080/json'
-COLLECTION = "PC VR ports"
+COLLECTION = "VR Mods"
 
 
 def target_ws():
