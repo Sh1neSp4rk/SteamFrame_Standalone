@@ -1,6 +1,6 @@
 # Quake VR: Unleashed
 
-**Status:** Working, with caveats. Native ARM64 build runs at 72 Hz only at a reduced eye resolution; the per-pixel shader is heavy for the Adreno 750, bloom must stay off, and controls are still the mod's Touch defaults.
+**Status:** Working, with caveats. Native ARM64 build runs at 72 Hz (its ceiling; retuned 2026-11-29) only at a reduced eye resolution; the per-pixel shader is heavy for the Adreno 750, bloom must stay off, and controls are still the mod's Touch defaults.
 
 | | |
 |---|---|
@@ -52,6 +52,24 @@ vr_profile_interval 5
 ```
 
 Expect it softer than the other Quakes. The remaining levers are the dynres floor, the eye-image scale, or a real fix to the shader cost.
+
+**2026-11-29 retune.**
+- `quakevr-run.sh` preloads [`no_trace_marker.so`](../../scripts/common/no_trace_marker.c), which stops SteamOS's development Mesa writing a trace marker around every GL draw.
+- SteamVR's per-app rate is back to 72 Hz (`vrcmd --set-settings-float steam.app.2813758474.preferredRefreshRate 72`); it was 144.
+
+Measured on e1m1 with SteamVR's per-app stats and `vr_profile`:
+
+| Setup | fps | CPU busy | GPU | dynres |
+|---|---|---|---|---|
+| 72 Hz, before | 36 | 26.6 ms | 20.5 ms | 0.85-1.0 (but at half rate) |
+| 72 Hz + preload | 70-72 | 13.3 ms | 9.0 ms | 0.55-0.7 |
+| 90 Hz + preload | 45 | 21.2 ms | 16.0 ms | 0.65-0.75 |
+| 120 / 144 Hz + preload | 58 | 15.5-16.5 ms | 13 ms | 0.5 (floor) |
+
+- 72 Hz is the ceiling. Of the 13.3 ms CPU time, about 8.7 ms is the `glFinish` before each eye image's release (`QVR_XR_SYNC=2`), which is really waiting for the GPU.
+- One `glFinish` per frame before `xrEndFrame` was tried and only moved the wait to "xr submit", so it was removed: here the GPU work itself is the limit, unlike Quake II.
+- Turning Valve's foveation layer off made no difference, so it stays on.
+- **Testing trap:** the game stops rendering the eyes while SteamVR's dashboard has focus (which it does after every scripted game exit). For headless tests add `+vr_xr_unfocused_pause 0 +vr_xr_unfocused 0` and check that `vr_profile` shows a nonzero `eyes` GPU time.
 
 ## Exact commands
 

@@ -1,6 +1,6 @@
 # Quake (Team Beef port)
 
-**Status:** Working. Native ARM64 build of Quake-PCVR, on the standard Frame layout, holding 72 Hz.
+**Status:** Working. Native ARM64 build of Quake-PCVR, on the standard Frame layout, holding 144 Hz.
 
 | | |
 |---|---|
@@ -30,6 +30,7 @@ The vanilla Quake experience with motion controls: Team Beef's QuakeQuest game c
 - The same script fixes `vr_input.c`: haptic timing in double, and the left hand's A action read as the right A so the left bumper jumps and selects.
 - `q1pc_build.sh` drives DarkPlaces' own makefile with `CFLAGS_SSE=` and `CFLAGS_SSE2=` emptied (the SSE code itself is guarded), `-std=gnu99 -fcommon -Wno-error`, and SteamVR's loader linked by full path with an rpath.
 - Expansions launch with `-game` instead of from the menu.
+- **144 Hz (2026-11-29).** SteamVR runs an app without a per-app `preferredRefreshRate` at 72 Hz; this port has huge headroom, so `vrcmd --set-settings-float steam.app.2316100907.preferredRefreshRate 144`. `q1pc-run.sh` preloads [`no_trace_marker.so`](../../scripts/common/no_trace_marker.c) (stops SteamOS's development Mesa writing a trace marker around every GL draw) and sets `DISABLE_VULKAN_FDM_INJECTION_LAYER=1` (Valve's foveation layer, which smeared the right eye of Quake II's per-eye swapchains; this port uses per-eye swapchains too). Measured on e1m1 with SteamVR's per-app stats: 72 Hz 2.2 ms CPU / 3.8 ms GPU; with the preload 1.6 / 3.5; at 144 Hz 1.8 / 3.2-3.9 ms against 6.9 ms, about 1% reprojected (120 Hz also clean).
 - Menu artwork is skipped; the menus work without it.
 - `id1/autoexec.cfg` sets `vr_supersampling 1` and `vr_msaa 1`. Note from the log: `vr_supersampling` in autoexec does not apply because the eye size is read before the configs; the port runs at its default 1.3x (2246x2246 per eye) and still holds 72 Hz.
 
@@ -110,10 +111,10 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/QuakePCVR-game/
 
 ## Status and known issues
 
-- Working and confirmed in the headset on 2026-10-22 at 72 Hz.
+- Working and confirmed in the headset on 2026-10-22 at 72 Hz; 144 Hz since 2026-11-29 (measured; not yet felt in the headset). GPU sits at about half the 144 Hz budget, so there is room for more resolution or MSAA if wanted.
 - No menu artwork on the game-select page (no Pillow on the Frame).
 - Game switching from the menu is Windows-only in this port; use `-game`.
-- `vr_supersampling` in autoexec.cfg is ignored (eye size read before configs). The port runs at 1.3x.
+- `vr_supersampling 1` from autoexec.cfg does apply now: the 2026-11-29 log shows `1728x1728 per eye (x1.00 supersampling), 1x MSAA` (the saved config holds it).
 - `vrcmd --set-settings-string` does not persist or apply a binding on the Frame; use `vrsettings_bind.py` and restart the VR session.
 
 ## Undo
