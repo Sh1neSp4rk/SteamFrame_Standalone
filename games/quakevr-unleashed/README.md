@@ -1,6 +1,6 @@
 # Quake VR: Unleashed
 
-**Status:** Working, with caveats. Native ARM64 build runs at 72 Hz only at a reduced eye resolution; the per-pixel shader is heavy for the Adreno 750, bloom must stay off, and controls are still the mod's Touch defaults.
+**Status:** Moved to a Windows PC on 2026-12-07 and streamed to the Frame (not yet tried in the headset). The native ARM64 build below ran only soft, at a reduced eye resolution, and was removed from the Frame. Everything after "Streamed from a Windows PC" is the standalone history.
 
 | | |
 |---|---|
@@ -9,6 +9,23 @@
 | Route | Native ARM64 build (OpenXR, OpenGL via zink). The Proton route was a dead end |
 | Steam entry | "Quake VR" 2813758474, native shortcut, no compat tool, VR flag |
 | Set up | 2026-10-22 (the Proton attempt was 2026-10-06); controls still the mod's Touch defaults |
+
+## Streamed from a Windows PC (since 2026-12-07)
+
+The Frame's GPU spends about 39 ms a frame on this mod at the recommended resolution, so it now runs on the PC (RTX 4080 Laptop) and streams to the headset through SteamVR, where every graphics setting can go up.
+
+1. Download `QuakeVR.zip` from the latest release (v1.2.0-beta9 here, https://github.com/vittorioromeo/quakevr/releases) and check it against the release's `SHA256SUMS.txt`. The zip is portable; `QuakeVR-Setup.exe` is the installer route.
+2. Unzip it into its own folder (here `E:\QuakeVR`, about 1 GB). The author's readme says to copy it into the Quake folder instead; a separate folder keeps Steam's Quake untouched.
+3. Copy the game data in (about 250 MB) from Steam's Quake (`steamapps\common\Quake`):
+   - `Id1\PAK0.PAK`, `Id1\PAK1.PAK` to `id1\pak0.pak`, `id1\pak1.pak`
+   - `hipnotic\pak0.pak`, `rogue\pak0.pak` to the same folders (the mission packs; used automatically if present)
+   - music: `rerelease\<id1|hipnotic|rogue>\music	rack*.ogg` to `<id1|hipnotic|rogue>\music\`
+4. Add a non-Steam shortcut to `ironwail.exe`, start in the same folder, launch options `-game quakevr`, VR flag on. With the Steam client's CEF debug port on, [steam_shortcuts.py](../../scripts/common/steam_shortcuts.py) does it without a restart (`python steam_shortcuts.py add "VR: Quake VR Unleashed" E:\QuakeVR\ironwail.exe E:\QuakeVR`, then `SteamClient.Apps.SetShortcutLaunchOptions(<id>, "-game quakevr")` through `steam_eval.py`).
+5. Art: the red "QUAKE VR" pill on the PC tile, plus the blue "STREAM FROM PC" pill on the Frame's copy of the same shortcut id (`apply_art.py`).
+
+Launch it from the Frame's library; the PC entry streams. Optional: NVIDIA's `nvngx_dlss.dll` beside `ironwail.exe` enables DLSS for flat play only (see the mod's readme).
+
+Undo on the PC: remove the shortcut and delete the folder. The Frame removal (2026-12-07) backed up the configs, autosaves and wrapper first; it deleted `~/PCVR/QuakeVR`, `~/PCVR/QuakeVR-game`, the files listed in `installed-files.txt` from Steam's Quake folder, shortcut 2813758474 and its art.
 
 ## What it is
 

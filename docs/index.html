@@ -137,7 +137,6 @@ summary { cursor: pointer; font-weight: 500; }
   <a href="#quaketb" data-guide="quaketb"><span class="dot working"></span>Quake (Team Beef port)</a>
   <a href="#quake2" data-guide="quake2"><span class="dot working"></span>Quake II VR</a>
   <a href="#quake3" data-guide="quake3"><span class="dot working"></span>Quake III VR</a>
-  <a href="#quakevr" data-guide="quakevr"><span class="dot working"></span>Quake VR: Unleashed</a>
   <a href="#rtcw" data-guide="rtcw"><span class="dot working"></span>Return to Castle Wolfenstein VR</a>
   <a href="#doom3" data-guide="doom3"><span class="dot working"></span>Doom 3 BFG VR</a>
   <a href="#selaco" data-guide="selaco"><span class="dot working"></span>Selaco VR</a>
@@ -154,6 +153,7 @@ summary { cursor: pointer; font-weight: 500; }
   <a href="#halo" data-guide="halo"><span class="dot working"></span>Halo: MCC VR (Windows PC)</a>
   <a href="#mhrise" data-guide="mhrise"><span class="dot working"></span>Monster Hunter Rise VR</a>
   <a href="#re4" data-guide="re4"><span class="dot working"></span>Resident Evil 4 (2023) VR</a>
+  <a href="#quakevr" data-guide="quakevr"><span class="dot untested"></span>Quake VR: Unleashed</a>
   <a href="#titanfall" data-guide="titanfall"><span class="dot working"></span>Titanfall 2 VR</a>
   <h2>Parked</h2>
   <a href="#bioshock" data-guide="bioshock"><span class="dot untested"></span>BioShock Remastered VR</a>
@@ -1762,9 +1762,9 @@ VR: session active at 72Hz</code></pre>
 <!-- ===================== QUAKE VR: UNLEASHED ===================== -->
 <article id="quakevr" class="guide" data-title="Quake VR: Unleashed" hidden>
 <header class="g-head">
-  <span class="status working">Working, heavy</span>
+  <span class="status untested">Streamed from a Windows PC</span>
   <h1>Quake VR: Unleashed, built natively</h1>
-  <p class="lede">Vittorio Romeo's full reimagining of Quake for VR: hand interactions, physics, gore, new weapon models and its own sounds. It runs on the Frame after a long day of driver quirks, at a resolution the Adreno can afford. The Team Beef port is the better fit if you want Quake as it was; this one stays for its extras.</p>
+  <p class="lede"><strong>Since 2026-12-07 this game is streamed from a Windows PC, not run standalone:</strong> the native build below was removed from the Frame because the Adreno could only run it soft and at a reduced resolution. On the PC: the v1.2.0-beta9 Windows zip in its own folder with Quake's paks and the rerelease music copied in, a Steam shortcut (<code>ironwail.exe -game quakevr</code>, VR flag), streamed to the Frame. The rest of this guide is the standalone history. Vittorio Romeo's full reimagining of Quake for VR: hand interactions, physics, gore, new weapon models and its own sounds. It runs on the Frame after a long day of driver quirks, at a resolution the Adreno can afford. The Team Beef port is the better fit if you want Quake as it was; this one stays for its extras.</p>
   <dl class="facts">
     <dt>Source</dt><dd>github.com/vittorioromeo/quakevr v1.1.0-beta3 (19c014e); Ironwail + OpenXR, OpenGL 4.6, C++ (Zancle)</dd>
     <dt>Install</dt><dd>~/PCVR/QuakeVR (sparse clone, SIMDe, q1_port.py, q1_build.sh, q1_lockin.sh, perf tools) · ~/PCVR/QuakeVR-game</dd>
