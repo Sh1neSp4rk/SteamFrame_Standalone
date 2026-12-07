@@ -70,6 +70,15 @@ ssh frame 'python3 ~/PCVR/bin/steam_shortcuts.py add "Quake VR (Team Beef)" /hom
 
 Expansions: add `-game hipnotic`, `-game rogue`, `-game dopa`, `-game mg1`, `-game mg3` or `-game ctf` to the shortcut's launch options (or make a second shortcut per episode). `-novr` runs it flat.
 
+Music (no disc needed). DarkPlaces plays `sound/cdtracks/trackNN.ogg` or `music/trackNN.ogg` from the game folder, falling back to id1's. The Steam rerelease ships the soundtracks as ogg: `id1/sound/cdtracks/track02-11.ogg` are copies of `rerelease/id1/music`, and the mission packs that have their own soundtrack get a link to the rerelease's folder (otherwise they play id1's music). Dawn of the Machine, Dimension of the Past and CTF have none in the rerelease.
+
+```bash
+ssh frame 'R=~/.local/share/Steam/steamapps/common/Quake/rerelease; cd ~/PCVR/QuakePCVR-game
+mkdir -p id1/sound/cdtracks && cp -n $R/id1/music/track*.ogg id1/sound/cdtracks/
+for m in hipnotic rogue mg3; do [ -e $m/music ] || ln -s $R/$m/music $m/music; done'
+# undo the mission-pack part: rm ~/PCVR/QuakePCVR-game/{hipnotic,rogue,mg3}/music
+```
+
 Check it worked, in `~/PCVR/QuakePCVR-game/q1pc-last.log`:
 
 ```
@@ -111,6 +120,7 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/QuakePCVR-game/
 ## Status and known issues
 
 - Working and confirmed in the headset on 2026-10-22 at 72 Hz.
+- Music: id1 has played since setup; mission-pack music linked 2026-12-07, not yet heard in the headset.
 - No menu artwork on the game-select page (no Pillow on the Frame).
 - Game switching from the menu is Windows-only in this port; use `-game`.
 - `vr_supersampling` in autoexec.cfg is ignored (eye size read before configs). The port runs at 1.3x.
