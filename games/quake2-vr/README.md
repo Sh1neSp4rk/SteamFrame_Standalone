@@ -57,6 +57,15 @@ ssh frame 'python3 ~/PCVR/bin/steam_shortcuts.py add "Quake II VR" /home/steamos
 
 Expansions: launch options `+set game xatrix` or `+set game rogue`. A successful VR session logs ` VR: ready`.
 
+Music (no disc needed). The Steam rerelease's `baseq2/music/trackNN.ogg` (02-21 for the base game, The Reckoning and Ground Zero, 64-79 for the N64 tracks) are in the game folder's `baseq2/music`, but this Yamagi build only looks for `music/02.ogg` or GOG-style `music/Track02.ogg`, and Linux is case-sensitive, so it logs `No Ogg Vorbis music tracks have been found`. Linking the GOG names also gets the expansions their own tracks (the engine maps them per mod):
+
+```bash
+ssh frame 'cd ~/PCVR/Quake2VR-game/baseq2/music && for f in track[0-9][0-9].ogg; do t="T${f#t}"; [ -e "$t" ] || ln -s "$f" "$t"; done'
+# undo: rm ~/PCVR/Quake2VR-game/baseq2/music/Track*.ogg
+```
+
+Afterwards the "No Ogg Vorbis" line is gone from `q2vr-last.log`.
+
 ## Controls
 
 `q2_binding.py` writes `q2vr_frame_binding.json`, a SteamVR OpenXR binding that maps Frame inputs onto the port's Oculus Touch profile (`/actions/gameplay/in/trigger`, `squeeze`, `a_click`, `b_click`, `x_click`, `y_click`, `menu_click`, `thumbstick`). `vrsettings_bind.py` selects it for `steam.app.3173477041`, and the SteamVR session has to be restarted for a new binding to apply (`systemctl --user restart gamescope-session.target`, never `pkill -9 vrserver`). `vrcmd --set-settings-string` looks like it selects a binding but neither persists nor applies it on the Frame.
@@ -88,6 +97,7 @@ ssh frame "grep -E 'interaction_profiles|controller keys' ~/PCVR/Quake2VR-game/q
   - Load: at 2x supersampling (3456x3456) the game needs about 13 ms CPU / 9 to 11 ms GPU against 11.1 ms at 90 Hz, so a third of frames are reprojected; at 1x it is about 11 / 4.5 ms with 1 to 6% reprojected.
 
 - Working at 72 Hz with the standard layout.
+- Music: silent until 2026-12-07 (track names, see Exact commands); the engine now finds the tracks, not yet heard in the headset.
 - Weapon-wheel icons are blank (no Pillow on the Frame).
 - A black screen on launch means VR setup failed; check `q2vr-last.log` for `VR: incomplete multisample framebuffer` and the supersampling/MSAA values in `baseq2/config.cfg`.
 
