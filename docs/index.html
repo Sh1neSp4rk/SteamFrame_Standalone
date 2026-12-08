@@ -80,11 +80,22 @@ pre .copy:hover { border-color: var(--accent); }
 figcaption { font-size: 13px; color: var(--fg-muted); margin: -8px 0 14px; }
 .note { border-left: 3px solid var(--accent); background: var(--bg-raised); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 14px 0; }
 .note.warn { border-left-color: var(--warn); } .note.bad { border-left-color: var(--bad); }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 10px 0 16px; }
-.tablewrap { overflow-x: auto; }
-th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-th { font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-muted); }
-td code { white-space: nowrap; }
+/* Tables: a raised card; the first column is the row's label, so it gets a fixed share of the width and bold text instead of being squeezed to one word a line. */
+.tablewrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-raised); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.5; margin: 0; }
+table:has(th:nth-child(3)) { min-width: 640px; table-layout: fixed; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child > td { border-bottom: 0; }
+th { font-family: var(--font-display); font-weight: 600; font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); background: var(--bg-sunken); white-space: nowrap; padding-block: 8px; }
+td { text-wrap: pretty; }
+th:first-child, td:first-child { width: 28%; min-width: 10em; }
+td:first-child { font-weight: 600; }
+table:has(th:nth-child(3)) :is(th, td):last-child { width: 27%; }
+table:has(th:nth-child(4)) :is(th, td):first-child { width: 22%; }
+table.even :is(th, td) { width: 50%; }
+table.even td:first-child { font-weight: inherit; }
+tr:hover > td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+td code { white-space: normal; overflow-wrap: anywhere; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
 .card { background: var(--bg-raised); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
 .card h3 { margin: 0 0 4px; font-size: 16px; }
@@ -1680,7 +1691,7 @@ VR: session active at 72Hz</code></pre>
 
 <h2>Controls</h2>
 <p>The port uses Team Beef's OpenXR action set and the Oculus Touch interaction profile, so a SteamVR binding file maps the Frame controllers onto it the way <a href="#quake2">Quake II VR</a>'s does. Its action names are its own (<code>joystick</code>, <code>gripvalue</code>, <code>akey</code> and so on, not Quake II's), which cost one false start. <code>~/PCVR/QuakePCVR/q1pc_binding.py</code> writes <code>q1pc_frame_binding.json</code> and <code>vrsettings_bind.py</code> selects it for <code>steam.app.2316100907</code>; a VR session restart was needed once before SteamVR honoured it.</p>
-<div class="tablewrap"><table>
+<div class="tablewrap"><table class="even">
 <tr><th>Left hand</th><th>Right hand</th></tr>
 <tr><td>Stick: move (controller-oriented, the port's own)</td><td>Trigger: fire</td></tr>
 <tr><td>Trigger: run (Quake has no crouch)</td><td>Grip (80%): weapon wheel, hold, point, release</td></tr>
