@@ -7,7 +7,7 @@ PC VR games and mods running **standalone on the Steam Frame**: no PC, no stream
 - **Scripts and patches:** [scripts/](scripts/) (indexed in [scripts/README.md](scripts/README.md))
 - **Tools:** [tools/heap-sampler](tools/heap-sampler/), an `LD_PRELOAD` heap sampler that finds what a native game keeps allocating; [tools/frame-quadfix](tools/frame-quadfix/), an OpenXR API layer for Proton games on the Frame (per-eye quad layers, single interaction profile); [tools/far-cry-ovrshim](tools/far-cry-ovrshim/), a proxy `openvr_api.dll` plus a native overlay helper for 32-bit OpenVR games whose overlays Proton cannot pass; and [scripts/common/vrsettings_bind.ps1](scripts/common/vrsettings_bind.ps1), which selects a SteamVR binding for a game on a Windows PC streaming to the Frame; and [scripts/common/vr_audit2.py](scripts/common/vr_audit2.py), which audits which VR shortcuts depend on which Steam game installs
 - **For platform and mod developers:** [KNOWN-ISSUES.md](KNOWN-ISSUES.md) (what fails in SteamVR, Proton and the zink driver on the Frame, and why)
-- **Controller layout:** [FRAME-LAYOUT.md](FRAME-LAYOUT.md) (one layout for every mod, and each game's deviations)
+- **Controller layout:** [FRAME-LAYOUT.md](FRAME-LAYOUT.md) (one layout for every mod, and the jump/crouch swap) and [CONTROLS-BY-GAME.md](CONTROLS-BY-GAME.md) (each game's defaults and changes)
 
 Nothing here modifies SteamOS. Every fix is a launch option, a script in the home folder, or a file inside a game folder or its Proton prefix. No game data, mod binaries or game binaries are included.
 
@@ -95,15 +95,15 @@ Failure patterns seen more than once:
 
 ## Controller layout
 
-Every VR mod ships bindings for Quest or Index controllers and puts jump, crouch and the menu somewhere different. All the games here use one base layout and deviate only where a game must. The full layout and every game's deviations are in [FRAME-LAYOUT.md](FRAME-LAYOUT.md); the short version:
+Every VR mod ships bindings for Quest or Index controllers and puts jump, crouch and the menu somewhere different. All the games here use one base layout and deviate only where a game must. The full layout is in [FRAME-LAYOUT.md](FRAME-LAYOUT.md), and what each game ships with and what was changed is in [CONTROLS-BY-GAME.md](CONTROLS-BY-GAME.md); the short version:
 
 | Input | Action |
 |---|---|
 | Right trigger | Primary fire |
-| Left trigger | Secondary (alt-fire, aim, shove; crouch in the Quake games) |
-| Left bumper | Jump |
-| Right bumper | Use / interact |
-| A | Crouch |
+| Right bumper | Secondary (alt-fire, aim, zoom, shove) |
+| Left trigger | Crouch (run in Quake) |
+| Left bumper | Jump (one command swaps jump and crouch in every covered game) |
+| A | Use / interact |
 | B | Reload |
 | X | Utility (flashlight, melee, grenade) |
 | Left stick | Move (head-oriented where possible); click = sprint |
