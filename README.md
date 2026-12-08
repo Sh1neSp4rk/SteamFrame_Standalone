@@ -58,7 +58,6 @@ Failure patterns seen more than once:
 | [Quake (Team Beef port)](games/quake-team-beef/) | Native, OpenXR | Working | Standard layout confirmed |
 | [Quake II VR](games/quake2-vr/) | Native, OpenXR | Working | glFinish for the right eye; MSAA 2 |
 | [Quake III VR](games/quake3-vr/) | Native, OpenXR | Working | Port defaults |
-| [Quake VR: Unleashed](games/quakevr-unleashed/) | Native, OpenXR | Working, heavy | Three zink fixes; resolution is the only performance lever |
 | [Return to Castle Wolfenstein VR](games/rtcw-vr/) | Native, OpenXR | Working | Needs RealRTCW's `realrtcw5.0` branch |
 | [Doom 3 BFG VR](games/doom3-bfg-vr/) | Native, OpenVR | Working | Rebuilt natively around one skybox call |
 | [Selaco VR](games/selaco-vr/) | Native, OpenVR | Working | Windows build dies under FEX; legacy-input binding |
@@ -90,6 +89,7 @@ Failure patterns seen more than once:
 | [DOOM (2016) VR: KHARVOX](games/doom-2016-kharvox/) | Streamed from a Windows PC, OpenXR | Working (streamed) | An OpenXR API layer adds the Xbox buttons KHARVOX has no actions for; flat DOOM layout 1:1 |
 | [Monster Hunter Rise VR](games/mhrise-vr/) | Streamed from a Windows PC, OpenVR | Working (streamed) | REFramework VR; a plugin makes the Frame an XInput pad; VR only from its own library entry |
 | [Titanfall 2 VR](games/titanfall2-vr/) | Streamed from a Windows PC | Not standalone; working streamed | Start from the mod's installer window ("Launch in VR"); the mod's own controls |
+| [Quake VR: Unleashed](games/quakevr-unleashed/) | Streamed from a Windows PC, OpenXR | Moved to the PC 2026-12-07, untested | Too GPU-heavy for the Adreno standalone; the Windows zip runs on the PC at full settings. The native ARM64 build is documented as history |
 | [Tribes 2 VR](games/tribes2-vr/) | Proton (32-bit) | Dead end | Mod runs; TribesNext login crashes under FEX, 2D shell cannot fuse on the Frame's lenses |
 | [Deus Ex: HR VR](games/deus-ex-hr-vr/) | Proton, OpenXR | Removed | Worked at 18 to 36 fps reprojected with eleven inputs; not worth keeping. Lessons recorded |
 
