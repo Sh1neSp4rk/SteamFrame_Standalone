@@ -101,6 +101,7 @@ The standard is in [FRAME-LAYOUT.md](FRAME-LAYOUT.md) (v3: right trigger fire, r
 ## F.E.A.R. VR, AvP VR, RTCW VR, Quake VR Unleashed, Bendy VR (not converted)
 
 - **F.E.A.R. VR:** SteamVR's automatic layout; the mod's actions (`fearvr_gameplay`) are per-button, so a Frame binding is a straight mapping job.
+- **Max Payne VR and Max Payne 2 VR (1.0.3):** the mods' own scheme, identical in both, read through SteamVR's legacy binding as Quest 2 Touch: right stick up jump and down crouch, A bullet time or shoot-dodge, triggers fire, grips grab. The default legacy binding folds right B/X/Y into one button and d-pad left/up/right into another, and puts the mods' "X" (painkiller, menu, quick save) on d-pad down; a per-app legacy binding could separate them. Not done.
 - **Aliens versus Predator VR:** the mod's defaults (native OpenXR build).
 - **RTCW VR:** Team Beef's RTCWQuest defaults (right grip weapon wheel); same action-set family as the Quake ports, so the same kind of binding converts it.
 - **Quake VR Unleashed:** the mod's Touch defaults: left trigger off-hand attack, bumpers grab, A jump, B/Y weapon cycling.

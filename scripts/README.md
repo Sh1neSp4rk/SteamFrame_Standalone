@@ -207,6 +207,25 @@ The proxy `openvr_api.dll` and the hudbridge helper are in [tools/far-cry-ovrshi
 | [rf_binding.py](red-faction-vr/rf_binding.py), [rf_frame_binding.json](red-faction-vr/rf_frame_binding.json) | The Frame layout as a SteamVR OpenXR binding typed `frame_controller`. |
 | [rf_launch.sh](red-faction-vr/rf_launch.sh) | Launch through Steam, keeping the app's Index default unwritable so the custom binding loads. |
 
+### max-payne-vr ([games/max-payne-vr](../games/max-payne-vr/))
+
+| Script | What it does |
+|---|---|
+| [mp1vr-install.sh](max-payne-vr/mp1vr-install.sh) | The mod's Install.ps1 steps by hand, add-only: mod files, VR Settings page, Microsoft D3DX9, 32-bit `openvr_api.dll`; records every file added. |
+| [mp1vr_menu.py](max-payne-vr/mp1vr_menu.py) | Reads the game's `x_data.ras` and writes the menu with the mod's VR Settings page as loose files. |
+| [mp1vr_patch_asi.py](max-payne-vr/mp1vr_patch_asi.py) | The two plugin patches for v1.0.2 (load profiler off, frame-timing query skipped); checks bytes, idempotent. |
+| [mp1vr-launch.sh](max-payne-vr/mp1vr-launch.sh) | Launch wrapper: DLL overrides, main thread pinned to the fastest core, optional FEX TSO off. |
+| [mp1vr-uninstall.sh](max-payne-vr/mp1vr-uninstall.sh) | Removes exactly what the install added and clears the launch options. |
+
+### max-payne-2-vr ([games/max-payne-2-vr](../games/max-payne-2-vr/))
+
+| Script | What it does |
+|---|---|
+| [mp2vr_install.sh](max-payne-2-vr/mp2vr_install.sh) | Installs or updates the mod headless: archives the old files, runs the package's installer under Proton in a throwaway prefix, applies the import rename. |
+| [run_install.py](max-payne-2-vr/run_install.py) | Runs the package's `release_install.py` with logging and a longer per-step time limit, without modifying the package. |
+| [mp2vr_patch_asi.py](max-payne-2-vr/mp2vr_patch_asi.py) | Renames the plugin's `KERNEL32.dll` import to `mp2vrcmp.dll` through the PE import table; `--imports` lists what the shim must export. |
+| [mp2vr-launch.sh](max-payne-2-vr/mp2vr-launch.sh) | **MIT**, from the mod's Steam Frame pull request. DLL overrides, FEX TSO off, main thread pinned to the fastest core. |
+
 ### fear-vr, l4d2-vr, portal2-vr, bendy-vr, deus-ex-hr-vr
 
 | Script | What it does |
