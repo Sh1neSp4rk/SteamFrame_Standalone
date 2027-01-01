@@ -139,6 +139,8 @@ summary { cursor: pointer; font-weight: 500; }
   <a href="#xcom2" data-guide="xcom2"><span class="dot working"></span>XCOM 2 controller layout</a>
   <a href="#dusk" data-guide="dusk"><span class="dot working"></span>DUSK HD VR</a>
   <a href="#fear" data-guide="fear"><span class="dot working"></span>F.E.A.R. VR</a>
+  <a href="#maxpayne" data-guide="maxpayne"><span class="dot working"></span>Max Payne VR</a>
+  <a href="#maxpayne2" data-guide="maxpayne2"><span class="dot working"></span>Max Payne 2 VR</a>
   <a href="#l4d2" data-guide="l4d2"><span class="dot working"></span>Left 4 Dead 2 VR</a>
   <a href="#portal2" data-guide="portal2"><span class="dot working"></span>Portal 2 VR</a>
   <a href="#bendy" data-guide="bendy"><span class="dot working"></span>Bendy VR</a>
@@ -2010,6 +2012,125 @@ ssh frame "bash ~/PCVR/bin/avp_lowercase.sh"    # the game expects lowercase fil
 </ul>
 <div class="note warn">Do not set <code>XR_RUNTIME_JSON</code> for this game. Proton's native OpenXR setup reads it too and Direct3D 11 support then disappears.</div>
 <p>Logs: <code>FEARVR-Launcher.log</code> and <code>FEARVR-Startup.log</code> in the game folder. <code>~/PCVR/FEARVR/fear_go.sh</code> restarts the shortcut cleanly. Controls are SteamVR's automatic layout and have not been reviewed against the <a href="#controls">standard</a>.</p>
+</article>
+
+<!-- ===================== MAX PAYNE VR ===================== -->
+<article id="maxpayne" class="guide" data-title="Max Payne VR" hidden>
+<header class="g-head">
+  <span class="status working">Working</span>
+  <h1>Max Payne VR</h1>
+  <p class="lede">evilSheep's first-person VR conversion runs under Proton once its files are placed by hand. Two small patches to its plugin are needed: without them it hangs on loading screens, then exits about ten seconds into play.</p>
+  <dl class="facts">
+    <dt>Steam app</dt><dd>Max Payne 12140, Proton 11.0 (ARM64)</dd>
+    <dt>Mod</dt><dd>evilSheep/max-payne-1-vr v1.0.2 (Direct3D 8 to D3D9Ex, OpenVR, 32-bit)</dd>
+    <dt>Fix</dt><dd>files by hand, Microsoft D3DX9, 32-bit openvr_api.dll, launch wrapper, two plugin patches (4 bytes)</dd>
+    <dt>Working</dt><dd>2026-12-31</dd>
+  </dl>
+</header>
+
+<h2>What you see</h2>
+<ul>
+<li>The mod's installer is a Windows PowerShell script, so there is nothing to run on the headset.</li>
+<li>With the files copied by hand: intro and menu work, then a hang on the loading screen (sometimes on the menu itself).</li>
+<li>With the hang fixed: you are in VR, and the game vanishes about ten seconds after play starts, with no error.</li>
+</ul>
+
+<h2>Why it breaks on the Frame</h2>
+<ul>
+<li><strong>Libraries.</strong> Proton prefers its builtin <code>d3d8</code> over the mod's; Wine's D3DX9 cannot build the shaders; and the plugin finds no 32-bit <code>openvr_api.dll</code> in <code>C:\vrclient\bin\win32</code>.</li>
+<li><strong>The hang.</strong> Whenever no frame arrives for 150 ms, a profiler thread in the mod calls <code>SuspendThread</code> on the game's main thread about 800 times a second. Under Wine on FEX the main thread ends up suspended for good, sitting in <code>readv</code> on its wait pipe. There is no setting for the profiler.</li>
+<li><strong>The exit.</strong> After each ten-second performance report the mod asks SteamVR for 90 frame-timing records. Proton's 32-bit vrclient bridge gives SteamVR's native library a buffer too small for them and the copy runs off Wine's system-call stack: <code>nested exception on signal stack</code> in Proton's log, and the process is gone.</li>
+</ul>
+
+<h2>The fix</h2>
+<ol>
+<li>Extract the release zip to <code>~/.local/share/mp1vr/MaxPayneVR-v1.0.2</code> on the headset and put the scripts from <code>scripts/max-payne-vr</code> beside it.</li>
+<li>Install, keep the original plugin, patch it:
+<pre><code>cd ~/.local/share/mp1vr
+sh mp1vr-install.sh
+cp "$HOME/.local/share/Steam/steamapps/common/Max Payne/maxpaynevr.asi" maxpaynevr.asi.v1.0.2-original
+python3 mp1vr_patch_asi.py "$HOME/.local/share/Steam/steamapps/common/Max Payne/maxpaynevr.asi"</code></pre></li>
+<li>Launch options for Max Payne:
+<pre><code>"/home/steamos/.local/share/mp1vr/mp1vr-launch.sh" %command%</code></pre></li>
+<li>Each start shows the game's small launcher window first; press Play there.</li>
+</ol>
+<p>The install script copies the mod's files, builds the VR Settings menu page from the game's own <code>x_data.ras</code>, and adds Microsoft's <code>d3dx9_43.dll</code> and <code>d3dcompiler_43.dll</code> and Proton's 32-bit OpenVR library. Nothing of the game's own files changes; the optional 4 GB exe patch and 4K textures are skipped.</p>
+<div class="tablewrap"><table>
+<tr><th>File offset</th><th>Bytes</th><th>Effect</th></tr>
+<tr><td><code>0xF7630</code></td><td><code>B0</code> to <code>C3</code></td><td>The function that starts the load-profiler thread returns at once.</td></tr>
+<tr><td><code>0x1312E0</code></td><td><code>55 8B EC</code> to <code>32 C0 C3</code></td><td>The frame-timing reader returns "not read"; the mod logs it and carries on.</td></tr>
+</table></div>
+
+<h2>Controls</h2>
+<p>The mod sees the Frame controllers as Quest 2 Touch. Right stick up jumps and down crouches, A is bullet time (shoot-dodge with the left stick pushed), triggers fire, grips grab. SteamVR's default legacy binding sends right B, X and Y to one button (eject, right gun) and d-pad left, up and right to another (eject, left gun); painkiller, menu and quick save are on d-pad down. <code>SnapTurning=1</code> in <code>maxpaynevr.ini</code> gives snap turns. Max Payne 2 VR 1.0.3 uses the same scheme.</p>
+
+<h2>Caveats</h2>
+<ul>
+<li>The patch offsets are for v1.0.2; a mod update needs them found again. The script refuses bytes it does not recognise.</li>
+<li>About 14 ms a frame in quiet scenes at 2036x2062 per eye, 20 to 27 ms in firefights.</li>
+<li>FEX memory-ordering emulation stays on (the mod runs physics on worker threads); <code>MP1VR_TSO=0</code> in the launch options turns it off, untested.</li>
+</ul>
+
+<h2>Undo</h2>
+<pre><code>ssh steamos@frame.local sh .local/share/mp1vr/mp1vr-uninstall.sh</code></pre>
+</article>
+
+<!-- ===================== MAX PAYNE 2 VR ===================== -->
+<article id="maxpayne2" class="guide" data-title="Max Payne 2 VR" hidden>
+<header class="g-head">
+  <span class="status working">Working</span>
+  <h1>Max Payne 2 VR</h1>
+  <p class="lede">The mod's installer runs headless under Proton, four libraries go in place, and a small kernel32 shim lets the mod install its hooks. Without the shim the game stays in theater mode.</p>
+  <dl class="facts">
+    <dt>Steam app</dt><dd>Max Payne 2 12150, Proton 11.0 (ARM64)</dd>
+    <dt>Mod</dt><dd>evilSheep/max-payne-2-vr 1.0.3 + menu hotfix (first set up on 0.1.0-rc.67)</dd>
+    <dt>Fix</dt><dd>headless installer, DLL overrides, 32-bit openvr_api.dll, Microsoft D3DX9, mp2vrcmp.dll shim, launch wrapper</dd>
+    <dt>Working</dt><dd>2026-10-17; updated to 1.0.3 on 2027-01-01</dd>
+  </dl>
+</header>
+
+<h2>What you see</h2>
+<ul>
+<li>The mod's Setup is a Windows GUI; its Linux helper wants Wine, Winetricks and a desktop session.</li>
+<li>Installed with nothing else done: flat or theater view, with the VR Settings menu present.</li>
+<li>With the libraries but no shim: <code>CreateVertexShader (software): D3DXERR_INVALIDDATA</code>, or both VR and theater rendering with no first-person view.</li>
+</ul>
+
+<h2>Why it breaks on the Frame</h2>
+<ul>
+<li><strong>The installer</strong> is a Python script behind the GUI and runs under Proton from the package's own Python. It builds the VR assets from your game files in about 20 minutes; the package's 900-second limit per step is too short under FEX, so the wrapper raises it without touching the package.</li>
+<li><strong>Libraries.</strong> Proton prefers its builtin <code>d3d8</code> and <code>dinput</code>; there is no 32-bit <code>openvr_api.dll</code> in the prefix; Wine's D3DX9 cannot assemble the skinned-character shaders.</li>
+<li><strong>Skipped hooks.</strong> <code>VirtualQuery</code> reports some engine code pages without the execute bit, so the mod decides they are not code and leaves out its menu and render hooks. The "Steam Frame support" pull request in the mod's repository has a forwarding DLL, <code>mp2vrcmp.dll</code>, that answers from the PE headers, and the plugin's <code>KERNEL32.dll</code> import is renamed to it.</li>
+<li><strong>Frame rate.</strong> One emulated thread does everything. Turning off FEX's memory-ordering emulation and pinning that thread to the fastest core took the same scene from 32.9 ms to about 14 ms a frame.</li>
+</ul>
+
+<h2>The fix</h2>
+<ol>
+<li>Extract the release (and the hotfix) on the headset and run the installer detached; it takes about 20 minutes:
+<pre><code>mkdir -p ~/.local/share/mp2vr/pkg && cd ~/.local/share/mp2vr
+unzip -q max-payne-2-vr-v1.0.3.zip -d pkg
+unzip -q max-payne-2-vr-v1.0.3-menu-hotfix.zip -d hotfix
+setsid nohup sh mp2vr_install.sh pkg hotfix/maxpayne2vr.asi &gt; install.out 2&gt;&amp;1 &amp;</code></pre></li>
+<li>Copy Proton's <code>files/lib/wine/dxvk/i386-windows/openvr_api_dxvk.dll</code> to the prefix as <code>drive_c/vrclient/bin/win32/openvr_api.dll</code>, and Microsoft's 32-bit <code>d3dx9_43.dll</code> and <code>d3dcompiler_43.dll</code> (in Steam's shared DirectX redistributables on the headset) into the prefix's <code>windows/syswow64</code>.</li>
+<li>Build <code>mp2vrcmp.dll</code> from the pull request's sources (a 32-bit Windows DLL; Zig cross-compiles it) and put it beside <code>maxpayne2.exe</code>. A shim built for rc.67 still fits 1.0.3.</li>
+<li>Launch options:
+<pre><code>"/home/steamos/.local/share/mp2vr/mp2vr-launch.sh" %command%</code></pre></li>
+<li>In the startup window choose <strong>MP2VR_FirstPerson</strong> and Acceleration <strong>D3D Hardware T&amp;L</strong>.</li>
+</ol>
+<p>The same script updates an existing install and archives the old mod files first; the installer keeps saves, settings and calibration. The 1.0.3 update was done with these steps by hand; the script collects them and has not been run end to end as one piece.</p>
+
+<h2>Controls</h2>
+<p>From 1.0.3, Stick Actions is on by default and the scheme matches Max Payne VR: right stick up jumps and down crouches, A is bullet time or shoot-dodge, triggers fire, grips grab. The mod's optional "Fix Frame Controls" script (weapon wheel on right B and d-pad left) edits SteamVR's driver files and was not applied.</p>
+
+<h2>Caveats</h2>
+<ul>
+<li>Every mod update replaces the plugin; the import rename has to be redone (the install script does it).</li>
+<li>At 1800 per eye on rc.67: about 15 ms a frame, 21 ms in large firefights. 1.0.3 was not measured.</li>
+<li>Resetting the game's Proton files removes the copied libraries.</li>
+</ul>
+
+<h2>Undo</h2>
+<p>Restore the archive the install script made in <code>~/.local/share/mp2vr/backup/</code>, or run the mod's own uninstall through the same wrapper. Then delete <code>mp2vrcmp.dll</code>, the three copied libraries, and clear the launch options.</p>
 </article>
 
 <!-- ===================== L4D2 VR ===================== -->

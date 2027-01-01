@@ -319,6 +319,22 @@ Findings from running PC VR games and mods standalone on a Steam Frame (SteamOS 
 - **Workaround:** a proxy `openvr_api.dll` that intercepts the call, reads the image back asynchronously and hands it to a native helper ([tools/far-cry-ovrshim](tools/far-cry-ovrshim/)).
 - **Who:** Valve (Proton's vrclient, i386 overlay texture conversion).
 
+### Proton's 32-bit vrclient overruns on `GetFrameTimings` with many records
+
+- **Observed (Proton 11.0 ARM64, SteamVR 2.18.2):** a 32-bit OpenVR game calling `IVRCompositor::GetFrameTimings(buffer, 90)` disappears with no crash dialog (Max Payne VR, after each of the mod's ten-second performance reports). With `PROTON_LOG=1`: `handle_syscall_fault code=c0000005` on the game's main thread, a write just past the end of Wine's system-call stack, then `err:virtual:virtual_setup_exception nested exception on signal stack`. The faulting `memcpy` is called from SteamVR's native `/opt/steamvr/bin/linuxarm64/vrclient.so` and the registers show 90 records of 192 bytes: the bridge's converted buffer is smaller than the request.
+- **Workaround:** stop the game asking (a three-byte patch in [scripts/max-payne-vr/mp1vr_patch_asi.py](scripts/max-payne-vr/mp1vr_patch_asi.py)).
+- **Who:** Valve (Proton's i386 vrclient, struct conversion for `Compositor_FrameTiming` arrays).
+
+### `SuspendThread` sampling of the game thread leaves it suspended under Wine on FEX
+
+- **Observed:** a mod that samples its own main thread with `SuspendThread` / `GetThreadContext` / `ResumeThread` about 800 times a second (Max Payne VR's load profiler, active during every loading screen) hangs the game: the main thread stays in `readv` (syscall 65) on Wine's suspend pipe and never resumes. It survived one profiled load and froze on the next, so it is a race.
+- **Workaround:** disable the sampler (same script). **Who:** Wine/FEX (suspend and resume racing at this rate), and mod authors: make profilers opt-in.
+
+### The mod-hook check `VirtualQuery` fails on engine code pages
+
+- **Observed:** under Proton on FEX, `VirtualQuery` reports some code pages of 32-bit game modules as read-only or copy-on-write without the execute bit. A mod that validates hook targets that way skips its hooks (Max Payne 2 VR stays in theater mode).
+- **Workaround:** a forwarding `kernel32` facade that answers from the PE section headers ([games/max-payne-2-vr](games/max-payne-2-vr/)). **Who:** Wine/FEX; mod authors can check section headers instead of page protection.
+
 ### 32-bit OpenXR works through the i386 wineopenxr
 
 - **Observed:** Proton Experimental (ARM64) ships an i386 wineopenxr, and 32-bit OpenXR games on Direct3D 11 reach SteamVR through it (F.E.A.R. VR, Red Faction VR). Red Faction VR's own README calls SteamVR unsupported because Windows SteamVR has no 32-bit OpenXR runtime; on the Frame it works.
